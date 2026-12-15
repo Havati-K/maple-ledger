@@ -21,12 +21,12 @@
 *{box-sizing:border-box}
 /* 서버별 색: 바탕·위쪽 띠·강조색만 바꾸고, 달력·내역 카드는 흰색 그대로 */
 body[data-sv=main]{--accent:#c8414a;--accent2:#e0636a;--accent-soft:#fbecec;--page:#f8f2f2;--band:#f3dcdc;--knob:linear-gradient(135deg,#e2616a,#c0353f)}
-body[data-sv=chal]{--accent:#b07254;--accent2:#d39b80;--accent-soft:#f6ece5;--page:#f8f3ef;--band:#efdccf;--knob:linear-gradient(135deg,#e2b29a,#b27556)}
+body[data-sv=chal]{--accent:#b07254;--accent2:#d39b80;--accent-soft:#f6ece5;--page:#f8f3ef;--band:#efdccf;--bandimg:linear-gradient(90deg,#ecd5c6,#f3e2d6);--bar:linear-gradient(90deg,#e7b6a0,#b07254);--knob:linear-gradient(135deg,#e2b29a,#b27556)}
 @media (prefers-color-scheme:dark){
   body[data-sv=main]{--accent:#ff7a80;--accent2:#ff9aa0;--accent-soft:#3a1d20;--page:#181214;--band:#2e1a1d}
   body[data-sv=chal]{--accent:#e3a98c;--accent2:#f0c2aa;--accent-soft:#35261e;--page:#18140f;--band:#2f241c}
 }
-.topband{position:absolute;left:0;right:0;top:0;height:260px;background:linear-gradient(180deg,var(--band),transparent);z-index:-1;transition:background .4s;pointer-events:none}
+.topband{position:absolute;left:0;right:0;top:0;height:280px;background:var(--bandimg,var(--band));-webkit-mask-image:linear-gradient(180deg,#000 20%,transparent);mask-image:linear-gradient(180deg,#000 20%,transparent);z-index:-1;transition:background .4s;pointer-events:none}
 /* 본 서버 / 챌린저스 서버 스위치 */
 .svsw{position:relative;display:inline-grid;grid-template-columns:1fr 1fr;width:236px;padding:3px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;user-select:none;box-shadow:inset 0 1px 2px rgba(0,0,0,.06)}
 .svsw .knob{position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--knob);box-shadow:0 2px 8px rgba(60,20,20,.22);transition:transform .38s cubic-bezier(.34,1.36,.5,1)}
@@ -35,9 +35,21 @@ body[data-sv=chal] .svsw .knob{transform:translateX(100%)}
 body[data-sv=main] .svsw .l-main,body[data-sv=chal] .svsw .l-chal{color:#fff}
 .svsw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .svname{font-size:12.5px;font-weight:700;color:var(--accent)}
+.prices{display:flex;gap:6px}
+.prices label{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.prices input{width:58px;border:0;background:var(--soft);border-radius:7px;padding:4px 6px;text-align:right;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.prices input:focus{outline:2px solid var(--accent);background:var(--card)}
+.prices small{font-size:11.5px;font-weight:600;color:var(--faint)}
 /* 미리보기 띠 */
 .pvbar{background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
 .pvbar b{color:var(--accent)}
+.pals{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.pal{display:flex;align-items:center;gap:9px;border:2px solid var(--line);background:var(--card);border-radius:12px;padding:6px 10px 6px 6px;cursor:pointer;text-align:left}
+.pal.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.pal canvas{width:44px;height:44px;border-radius:10px;flex:none}
+.pal b{display:block;font-size:12.5px;color:var(--ink)}
+.pal .sw{display:flex;gap:3px;margin-top:3px}
+.pal .sw i{width:16px;height:9px;border-radius:3px;display:block}
 .icons{display:flex;gap:12px;align-items:flex-end}
 .icons figure{margin:0;text-align:center;font-size:11.5px;color:var(--muted)}
 .icons img{width:52px;height:52px;display:block;margin:0 auto 3px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
@@ -50,7 +62,7 @@ body[data-sv=main] .svsw .l-main,body[data-sv=chal] .svsw .l-chal{color:#fff}
 .goal .gp{margin-left:auto;font-weight:800;font-size:18px;color:var(--accent);font-variant-numeric:tabular-nums}
 .goal .gp.done{color:#2f9e44}
 .bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden;margin:7px 0 5px}
-.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.bar i{display:block;height:100%;border-radius:99px;background:var(--bar,linear-gradient(90deg,var(--accent2),var(--accent)));transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .bar i.done{background:linear-gradient(90deg,#8ce99a,#2f9e44)}
 .goal .gs{font-size:12.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
 .goal .gs b{color:var(--ink)}
@@ -85,8 +97,16 @@ header .sp{flex:1}
 .section{margin-top:14px}
 .calhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}
 .calhead h2{margin:0;font-size:18px;font-weight:800;min-width:128px;text-align:center}
-.cal{display:grid;grid-template-columns:repeat(7,1fr) 1.05fr;border-top:1px solid var(--line);border-left:1px solid var(--line)}
-.cal>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr) 12px 1.05fr}
+.cal>.c{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.cal>.c0{border-left:1px solid var(--line)}
+.cal>.dow{border-top:1px solid var(--line)}
+.cal>.gap{border:0}
+.cal>.wsum,.cal>.dow.wk{border:1px solid var(--line);border-top:0}
+.cal>.dow.wk{border-top:1px solid var(--line);border-radius:8px 8px 0 0}
+.cal>.wsum.lastw{border-radius:0 0 8px 8px}
+.dow.sun{color:var(--up)} .dow.sat{color:var(--down)}
+.dow .rs{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-left:4px;vertical-align:middle}
 .dow{font-size:12px;color:var(--muted);text-align:center;padding:6px 0;font-weight:700;background:var(--soft)}
 .dow.wk{color:var(--accent)}
 .day{min-height:92px;padding:5px 6px;cursor:pointer;position:relative;overflow:hidden;transition:background .1s}
@@ -178,6 +198,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   .mbox{border-radius:0;min-height:100%}
 }
 </style>
+<style id="palStyle"></style>
 </head>
 <body>
 <div class="topband"></div>
@@ -185,16 +206,19 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   <div class="pvbar">
     <span><b>미리보기 시안</b> · 본 서버 기록은 실제 페이지와 같이 쓰여요. 챌린저스 서버 기록은 따로 저장돼요.</span>
     <span style="flex:1"></span>
-    <div class="icons"><span class="hint">앱 아이콘 시안</span>
-      <figure><img src="icons/icon-a-192.png" alt="">A 흰 바탕</figure>
-      <figure><img src="icons/icon-b-192.png" alt="">B 서버색 테두리</figure>
-      <figure><img src="icons/icon-c-192.png" alt="">C 픽셀 또렷하게</figure>
-    </div>
+  </div>
+  <div class="pvbar" style="margin-top:-6px">
+    <div style="width:100%"><b>본 서버 색 조합 고르기</b> <span class="hint">눌러보면 페이지 전체와 아이콘(B)이 그 색으로 바뀌어요. 챌린저스는 로즈골드 그대로예요.</span></div>
+    <div class="pals" id="pals"></div>
   </div>
   <header>
     <button class="svsw" id="svSwitch" role="switch" aria-checked="false" aria-label="서버 바꾸기: 본 서버 / 챌린저스 서버"><i class="knob"></i><span class="l-main">본 서버</span><span class="l-chal">챌린저스</span></button>
     <h1>메이플 재획 가계부<small id="charName"></small></h1>
-    <span class="svname" id="svName"></span>
+    <span class="svname" id="svName" hidden></span>
+    <div class="prices" title="새로 기록하는 날짜에 들어가는 시세예요. 이미 저장한 날짜는 그날 시세를 그대로 써요.">
+      <label>메소마켓 <input id="hdMr" type="text" inputmode="numeric" maxlength="4" placeholder="2303"><small>P / 1억</small></label>
+      <label>조각 <input id="hdFp" type="text" inputmode="decimal" maxlength="6" placeholder="566"><small>만</small></label>
+    </div>
     <span class="hint" id="backupHint"></span>
     <span class="sp"></span>
     <button class="btn" id="btnList">내역</button>
@@ -204,7 +228,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
   <div class="cards">
     <div class="card"><h3>현재 자산 <span class="hint" id="assetDate"></span></h3><div class="big" id="assetTotal">-</div><div class="sub" id="assetDetail"></div></div>
-    <div class="card"><h3>이번 주 수익 <span class="hint" id="weekRange"></span></h3><div class="big" id="weekProfit">-</div><div class="sub" id="weekDetail"></div></div>
+    <div class="card"><h3>이번 주 수익 <span class="hint" id="weekRange"></span> <span class="hint">· 목요일 초기화 기준</span></h3><div class="big" id="weekProfit">-</div><div class="sub" id="weekDetail"></div></div>
     <div class="card"><h3>이번 달 수익</h3><div class="big" id="monthProfit">-</div><div class="sub" id="monthDetail"></div></div>
   </div>
 
@@ -231,7 +255,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
       <button class="btn sm" id="nextM">›</button>
       <button class="btn sm ghost" id="thisM">이번 달</button>
       <span class="sp" style="flex:1"></span>
-      <span class="hint">한 주는 목요일(주간 초기화)부터 · 날짜를 누르면 기록과 메모를 고칠 수 있어요</span>
+      <span class="hint">주 합계는 일~토 · <i style="display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);vertical-align:middle"></i> 목요일 주간 초기화 · 날짜를 누르면 기록과 메모를 고칠 수 있어요</span>
     </div>
     <div class="cal" id="cal"></div>
     <div class="monthsum" id="monthSum"></div>
@@ -278,7 +302,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
         <div class="fld"><label for="inMemo">메모</label><textarea id="inMemo" rows="3" placeholder="사냥터, 판매한 것, 보스 등"></textarea></div>
         <details><summary class="hint" style="cursor:pointer">시세 (이 날짜에 적용)</summary>
           <div class="rates" style="margin-top:8px">
-            <div class="fld"><label for="inFp">조각 1개 (메소)</label><input class="num" type="text" id="inFp"></div>
+            <div class="fld"><label for="inFp">조각 1개 (만 메소)</label><input class="num" type="text" id="inFp"></div>
             <div class="fld"><label for="inMr">1억 메소당 메포</label><input class="num" type="text" id="inMr"></div>
           </div>
         </details>
@@ -314,11 +338,6 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
   <div class="mbox narrow">
     <div class="mhead"><h2>설정 · 백업</h2><span style="flex:1"></span><button class="btn ghost" data-close>닫기 ✕</button></div>
     <div class="fld"><label for="setName">캐릭터 이름 (제목 옆에 표시)</label><input type="text" id="setName" style="width:100%"></div>
-    <div class="rates">
-      <div class="fld"><label for="setFp">조각 1개 시세 (메소)</label><input class="num" type="text" id="setFp"></div>
-      <div class="fld"><label for="setMr">1억 메소당 메포</label><input class="num" type="text" id="setMr"></div>
-    </div>
-    <div class="hint">새로 기록하는 날짜에 기본값으로 들어가요. 이미 저장한 날짜는 그날 시세를 그대로 유지해요.</div>
     <div class="row" style="margin-top:10px"><button class="btn pri" id="setSave">설정 저장</button></div>
     <hr>
     <h3 style="margin:0 0 6px;font-size:15px">가져오기</h3>
@@ -491,9 +510,9 @@ function renderCal(){
   const first=viewMonth+'-01';
   const lastDay=new Date(Date.UTC(y,m,0)).getUTCDate(), last=viewMonth+'-'+String(lastDay).padStart(2,'0');
   let h='';
-  ['목','금','토','일','월','화','수'].forEach(d=>h+=`<div class="dow">${d}</div>`); h+='<div class="dow wk">주간</div>';
-  const t=todayStr();
-  for(let ws=weekStart(first);ws<=last;ws=addDays(ws,7)){
+  DOW.forEach((d,i)=>h+=`<div class="c dow${i===0?' c0 sun':''}${i===6?' sat':''}"${i===4?' title="목요일 주간 초기화"':''}>${d}${i===4?'<i class="rs"></i>':''}</div>`); h+='<div class="gap"></div><div class="dow wk">주 합계</div>';
+  const t=todayStr(), sunOf=s=>addDays(s,-pd(s).getUTCDay());
+  for(let ws=sunOf(first);ws<=last;ws=addDays(ws,7)){
     for(let i=0;i<7;i++){
       const d=addDays(ws,i), r=S.records[d], o=C.by[d];
       let inner=`<div class="dn">${pd(d).getUTCDate()}${r&&r.soje!=null?`<span class="pill ${sojeCls(r.soje)}">${r.soje}소재</span>`:''}</div>`;
@@ -503,10 +522,10 @@ function renderCal(){
         if(o.used) inner+=`<div class="usedtag">사용 ${eok(o.used)}</div>`;
       }
       if(r&&r.memo) inner+=`<div class="memo">${esc(r.memo)}</div>`;
-      h+=`<div class="day${d.slice(0,7)!==viewMonth?' other':''}${d===t?' today':''}" data-d="${d}" title="${esc(r&&r.memo||'')}">${inner}</div>`;
+      h+=`<div class="c day${i===0?' c0':''}${d.slice(0,7)!==viewMonth?' other':''}${d===t?' today':''}" data-d="${d}" title="${esc(r&&r.memo||'')}">${inner}</div>`;
     }
     const w=sumRange(ws,addDays(ws,6));
-    h+=`<div class="wsum">${w.days?`<span class="pf ${cls(w.earned)}">${eok(w.earned,true)}</span>`:'<span class="hint">-</span>'}${w.soje?`<span class="hint">${w.soje}소재</span>`:''}</div>`;
+    h+=`<div class="gap"></div><div class="wsum${addDays(ws,7)>last?' lastw':''}">${w.days?`<span class="pf ${cls(w.earned)}">${eok(w.earned,true)}</span>`:'<span class="hint">-</span>'}${w.soje?`<span class="hint">${w.soje}소재</span>`:''}</div>`;
   }
   $('cal').innerHTML=h;
   const s=sumRange(first,last);
@@ -622,7 +641,7 @@ function openEditor(d){
   setNumInput('inMeso',r.meso);setNumInput('inMp',r.mp);setNumInput('inFrag',r.frag);
   $('inUsed').value=r.used?String(+(r.used/1e8).toFixed(2)):'';
   $('inMemo').value=r.memo||'';
-  $('inFp').value=comma(r.fragPrice!=null?r.fragPrice:S.settings.fragPrice);
+  {const fp=r.fragPrice!=null?r.fragPrice:S.settings.fragPrice;$('inFp').value=fp?String(+(fp/1e4).toFixed(1)):''}
   $('inMr').value=comma(r.mpPer1e8!=null?r.mpPer1e8:S.settings.mpPer1e8);
   edSoje=r.soje??null; renderChips();
   $('edImpNote').innerHTML=r.imp?`<div class="note" style="margin:0 0 10px">meso.kr에서 가져온 날짜예요. 이날 수익은 가져온 값(<b class="${cls(r.imp.conv)}">${eok(r.imp.conv,true)}</b>)을 그대로 써요. 보유량을 적으면 자산 추이와 다음 날 수익 계산의 기준이 돼요.</div>`:'';
@@ -641,12 +660,12 @@ $('sojeChips').addEventListener('change',e=>{if(e.target.id==='sojeMore'){const 
 $('edDate').addEventListener('change',()=>{const v=$('edDate').value;if(v&&v!==edDate){if(S.records[v]&&!confirm(md(v)+'에 이미 기록이 있어요. 그 날짜로 이동할까요? (지금 입력한 내용은 저장되지 않아요)')){$('edDate').value=edDate;return}const keep=!S.records[v];const cur=readEditor();edDate=v;if(keep){openEditor(v);setNumInput('inMeso',cur.meso);setNumInput('inMp',cur.mp);setNumInput('inFrag',cur.frag);$('inMemo').value=cur.memo;edSoje=cur.soje;renderChips();updatePreview()}else openEditor(v)}});
 ['inMeso','inMp','inFrag','inUsed','inFp','inMr'].forEach(id=>{
   $(id).addEventListener('input',()=>{$(id).classList.remove('ocr-ok','ocr-check');updatePreview()});
-  $(id).addEventListener('blur',()=>{if(id==='inUsed')return;const v=parseNum($(id).value);if(v!=null)$(id).value=comma(v)});
+  $(id).addEventListener('blur',()=>{if(id==='inUsed'||id==='inFp')return;const v=parseNum($(id).value);if(v!=null)$(id).value=comma(v)});
 });
 function readEditor(){
   const u=parseDec($('inUsed').value);
   return {meso:parseNum($('inMeso').value),mp:parseNum($('inMp').value),frag:parseNum($('inFrag').value),soje:edSoje,
-    used:u?Math.round(u*1e8):0,memo:$('inMemo').value.trim(),fragPrice:parseNum($('inFp').value),mpPer1e8:parseNum($('inMr').value)};
+    used:u?Math.round(u*1e8):0,memo:$('inMemo').value.trim(),fragPrice:(v=>v?Math.round(v*1e4):null)(parseDec($('inFp').value)),mpPer1e8:parseNum($('inMr').value)};
 }
 function prevHoldings(d){const p=prevAssetDate(d);return p?{d:p,H:C.by[p].H}:null}
 function updatePreview(){
@@ -959,8 +978,8 @@ document.addEventListener('paste',e=>{
 });
 
 /* ================= 설정 · 백업 ================= */
-$('btnSettings').onclick=()=>{$('setName').value=S.name||'';$('setFp').value=comma(S.settings.fragPrice);$('setMr').value=comma(S.settings.mpPer1e8);openModal('mSet')};
-$('setSave').onclick=()=>{S.name=$('setName').value.trim();S.settings.fragPrice=parseNum($('setFp').value);S.settings.mpPer1e8=parseNum($('setMr').value);save();renderAll();toast('설정을 저장했어요')};
+$('btnSettings').onclick=()=>{$('setName').value=S.name||'';openModal('mSet')};
+$('setSave').onclick=()=>{S.name=$('setName').value.trim();save();renderAll();toast('설정을 저장했어요')};
 $('expJson').onclick=()=>{S.lastBackup=Date.now();save();download(`재획가계부-${SVF()}-백업-${todayStr()}.json`,JSON.stringify({app:'maple-ledger',...S,ocr:{config:OC,templates:TPL}},null,1),'application/json');renderCards()};
 $('expCsv').onclick=()=>{
   const ds_=[...new Set([...Object.keys(S.records)])].sort();
@@ -1033,9 +1052,52 @@ $('resetAll').onclick=()=>{if(!confirm(SVNAME[SV]+'의 모든 기록과 메모�
 /* ================= 서버 전환 ================= */
 const SVF=()=>SV==='chal'?'챌섭':'본섭';
 function applyServer(){document.body.dataset.sv=SV;$('svSwitch').setAttribute('aria-checked',String(SV==='chal'));$('svName').textContent=SVNAME[SV];
-  const dark=matchMedia('(prefers-color-scheme: dark)').matches;document.querySelector('meta[name=theme-color]').content=dark?(SV==='chal'?'#2f241c':'#2e1a1d'):(SV==='chal'?'#efdccf':'#f3dcdc')}
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches;document.querySelector('meta[name=theme-color]').content=dark?(SV==='chal'?'#2f241c':'#1f1d26'):(SV==='chal'?'#efdccf':(typeof PAL!=='undefined'&&PAL?mix(PAL.c1,'#ffffff',.6):'#f3dcdc'))}
 $('svSwitch').onclick=()=>{save();SV=SV==='main'?'chal':'main';try{localStorage.setItem(SV_KEY,SV)}catch(e){}
-  loadState();applyServer();closeGoalForm();renderAll();toast(SVNAME[SV]+' 기록을 보여드려요')};
+  loadState();applyServer();closeGoalForm();renderAll();setFavicon();toast(SVNAME[SV]+' 기록을 보여드려요')};
+
+/* ================= 헤더 시세 ================= */
+function fillPrices(){if(document.activeElement!==$('hdMr'))$('hdMr').value=S.settings.mpPer1e8||'';if(document.activeElement!==$('hdFp'))$('hdFp').value=S.settings.fragPrice?String(+(S.settings.fragPrice/1e4).toFixed(1)):''}
+function savePrice(id){const el=$(id);
+  if(id==='hdMr'){const v=parseInt(el.value.replace(/\D/g,''));const nv=isFinite(v)&&v>0?v:null;if(nv===S.settings.mpPer1e8)return;S.settings.mpPer1e8=nv}
+  else{const v=parseDec(el.value.replace(/만/g,''));const nv=v&&v>0?Math.round(v*1e4):null;if(nv===S.settings.fragPrice)return;S.settings.fragPrice=nv}
+  save();renderAll();toast(id==='hdMr'?`메소마켓 1억당 ${S.settings.mpPer1e8??'-'}P로 저장했어요`:`조각 1개 ${S.settings.fragPrice?comma(S.settings.fragPrice)+'메소':'-'}로 저장했어요`)}
+['hdMr','hdFp'].forEach(id=>{$(id).addEventListener('change',()=>savePrice(id));$(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+  $(id).addEventListener('input',e=>{if(id==='hdMr')e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);else e.target.value=e.target.value.replace(/[^\d.]/g,'')})});
+
+/* ================= 본 서버 색 조합 (시안) ================= */
+const PALS=[
+  {id:'serenity-rose',name:'세레니티 + 로즈쿼츠',c1:'#92A8D1',c2:'#F7CAC9',d1:'#5B74B0',d2:'#D98C95'},
+  {id:'serenity-lilac',name:'세레니티 + 라일락',c1:'#9FB4E3',c2:'#D7B4E6',d1:'#6077BE',d2:'#A57CC0'},
+  {id:'peri-peach',name:'페리윙클 + 피치',c1:'#AAB6EE',c2:'#F8C8AE',d1:'#6B79C9',d2:'#D9906C'},
+  {id:'sky-rosegold',name:'하늘 + 로즈골드',c1:'#9DCBEB',c2:'#E7B6A0',d1:'#4A8DC0',d2:'#B9785C'},
+  {id:'mint-rosegold',name:'청록 민트 + 로즈골드',c1:'#8ED3C7',c2:'#E7B6A0',d1:'#3A978A',d2:'#B9785C'},
+  {id:'aqua-lavender',name:'아쿠아 + 라벤더',c1:'#8FD0D3',c2:'#BBAEE6',d1:'#3C9499',d2:'#7E6CC4'},
+  {id:'red',name:'지금 (빨강)',c1:'#EBA3A7',c2:'#E7B6A0',d1:'#C8414A',d2:'#B9785C'},
+];
+const PAL_KEY='maple-ledger:palette';
+let PAL=PALS.find(p=>p.id===localStorage.getItem(PAL_KEY))||PALS[0];
+function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function applyPal(){const p=PAL;
+  $('palStyle').textContent=`body[data-sv=main]{--accent:${p.d1};--accent2:${p.c1};--accent-soft:${mix(p.c1,'#ffffff',.78)};--page:${mix(mix(p.c1,p.c2,.5),'#ffffff',.93)};--band:${mix(p.c1,'#ffffff',.6)};--bandimg:linear-gradient(90deg,${mix(p.c1,'#ffffff',.5)},${mix(p.c2,'#ffffff',.45)});--knob:linear-gradient(135deg,${p.d1},${p.d2});--bar:linear-gradient(90deg,${p.c1},${p.c2})}
+@media (prefers-color-scheme:dark){body[data-sv=main]{--accent:${p.c1};--accent2:${p.c2};--accent-soft:${mix(p.d1,'#15161c',.7)};--page:${mix(p.d1,'#141418',.88)};--band:${mix(p.d1,'#141418',.7)};--bandimg:linear-gradient(90deg,${mix(p.d1,'#141418',.65)},${mix(p.d2,'#141418',.65)})}}`;
+  document.querySelectorAll('.pal').forEach(b=>b.classList.toggle('on',b.dataset.id===p.id));applyServer()}
+const ORB=new Image();ORB.src='icons/orb.png';
+function drawIconB(cv,p,S){const g=cv.getContext('2d');cv.width=cv.height=S;g.clearRect(0,0,S,S);
+  const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,p.c1);gr.addColorStop(1,p.c2);g.fillStyle=gr;
+  const r=S*.22;g.beginPath();g.moveTo(r,0);g.arcTo(S,0,S,S,r);g.arcTo(S,S,0,S,r);g.arcTo(0,S,0,0,r);g.arcTo(0,0,S,0,r);g.closePath();g.fill();
+  g.save();g.shadowColor='rgba(40,30,60,.28)';g.shadowBlur=S*.05;g.shadowOffsetY=S*.02;g.fillStyle='#fff';g.beginPath();g.arc(S/2,S/2,S*.38,0,7);g.fill();g.restore();
+  if(ORB.complete&&ORB.naturalWidth){const k=S*.66/Math.max(ORB.naturalWidth,ORB.naturalHeight),w=ORB.naturalWidth*k,h=ORB.naturalHeight*k;g.drawImage(ORB,(S-w)/2,(S-h)/2,w,h)}}
+function setFavicon(){const lk=document.querySelector('link[rel=icon]');const c=document.createElement('canvas');drawIconB(c,SV==='chal'?{c1:'#E7B6A0',c2:'#C98E72'}:PAL,64);try{lk.href=c.toDataURL()}catch(e){}}
+function renderPals(){
+  $('pals').innerHTML=PALS.map(p=>`<button class="pal" data-id="${p.id}"><canvas width="88" height="88"></canvas><span><b>${p.name}</b><span class="sw"><i style="background:${p.c1}"></i><i style="background:${p.c2}"></i></span></span></button>`).join('');
+  document.querySelectorAll('.pal').forEach(b=>drawIconB(b.querySelector('canvas'),PALS.find(p=>p.id===b.dataset.id),88));
+  document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{PAL=PALS.find(p=>p.id===b.dataset.id);try{localStorage.setItem(PAL_KEY,PAL.id)}catch(e){}
+    if(SV!=='main'){save();SV='main';try{localStorage.setItem(SV_KEY,SV)}catch(e){}loadState();renderAll()}applyPal();setFavicon()});
+  applyPal();setFavicon();
+}
+ORB.onload=renderPals;
+applyPal();
 
 /* ================= 목표 ================= */
 let gEdit=null;
@@ -1075,7 +1137,7 @@ $('goalList').addEventListener('click',e=>{const b=e.target.closest('button');if
 $('goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')$('gSave').click()});
 
 /* ================= 시작 ================= */
-function renderAll(){compute();renderCards();renderGoals();renderCal();drawGraph();if($('listCard').style.display!=='none')renderList()}
+function renderAll(){compute();renderCards();fillPrices();renderGoals();renderCal();drawGraph();if($('listCard').style.display!=='none')renderList()}
 applyServer();renderAll();
 window.__ml={get S(){return S},get C(){return C},get TPL(){return TPL},shot,segment,binarize,autoLocate,BUILTIN_TPL,set raw(v){LEARN_RAW=v}};
 })();
