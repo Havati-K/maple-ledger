@@ -301,7 +301,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
         <div class="fld"><label for="inFrag">솔 에르다 조각</label><input class="num" type="text" id="inFrag" inputmode="numeric"><div class="dl" id="dlFrag"></div></div>
         <div class="preview" id="edPreview"></div>
         <div class="fld"><label>오늘 소재 횟수</label><div class="chips" id="sojeChips"></div></div>
-        <div class="fld"><label for="inUsed">사용한 메소 (억) <span class="hint">강화·구매로 쓴 돈. 수익 계산 때 손실로 치지 않아요</span></label><input class="num" type="text" id="inUsed" inputmode="decimal" placeholder="예: 6.0"></div>
+        <div class="fld" hidden><label for="inUsed">사용한 메소 (억) <span class="hint">강화·구매로 쓴 돈. 수익 계산 때 손실로 치지 않아요</span></label><input class="num" type="text" id="inUsed" inputmode="decimal" placeholder="예: 6.0"></div>
         <div class="fld" id="fldToMp"><label for="inToMp">메포로 전환한 메소 (억) <span class="hint">챌린저스에서 쓰려고 바꾼 메소. 손실로 치지 않아요</span></label><input class="num" type="text" id="inToMp" inputmode="decimal" placeholder="예: 30"></div>
         <div class="fld"><label for="inMemo">메모</label><textarea id="inMemo" rows="3" placeholder="사냥터, 판매한 것, 보스 등"></textarea></div>
         <details><summary class="hint" style="cursor:pointer">시세 (이 날짜에 적용)</summary>
@@ -536,7 +536,7 @@ function renderCal(){
   $('cal').innerHTML=h;
   const s=sumRange(first,last);
   $('monthSum').innerHTML=`<span>${m}월 획득 <b class="${cls(s.earned)}">${s.days?eok(s.earned,true):'-'}</b></span>`+
-    `<span>사용 <b>${eok(s.used)}</b></span>`+(s.toMp?`<span>메포 전환 <b>${eok(s.toMp)}</b></span>`:'')+`<span>순증감 <b class="${cls(s.net)}">${s.days?eok(s.net,true):'-'}</b></span>`+
+    (s.used?`<span>사용 <b>${eok(s.used)}</b></span>`:'')+(s.toMp?`<span>메포 전환 <b>${eok(s.toMp)}</b></span>`:'')+((s.used||s.toMp)&&s.days?`<span>순증감 <b class="${cls(s.net)}">${eok(s.net,true)}</b></span>`:'')+
     `<span>소재 <b>${s.soje}</b>회 (${s.sojeDays}일)</span><span>기록 <b>${s.days}</b>일</span>`+
     (s.days?`<span>하루 평균 <b class="${cls(s.earned)}">${eok(s.earned/s.days,true)}</b></span>`:'');
   const note=$('monthNote'); if(document.activeElement!==note) note.value=S.monthNotes[viewMonth]||'';
