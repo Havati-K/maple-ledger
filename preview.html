@@ -37,8 +37,9 @@ body[data-sv=main] .svsw .l-main,body[data-sv=chal] .svsw .l-chal{color:#fff}
 .svname{font-size:12.5px;font-weight:700;color:var(--accent)}
 .prices{display:flex;gap:6px}
 .prices label{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:700;color:var(--muted)}
-.prices input{width:58px;border:0;background:var(--soft);border-radius:7px;padding:4px 6px;text-align:right;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.prices input{width:52px;border:0;background:var(--soft);border-radius:7px;padding:4px 6px;text-align:right;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .prices input:focus{outline:2px solid var(--accent);background:var(--card)}
+.prices input::placeholder{color:var(--faint);font-weight:600}
 .prices small{font-size:11.5px;font-weight:600;color:var(--faint)}
 /* 미리보기 띠 */
 .pvbar{background:var(--card);border:1px dashed var(--accent);border-radius:12px;padding:10px 14px;margin-bottom:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13px}
@@ -208,7 +209,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     <span style="flex:1"></span>
   </div>
   <div class="pvbar" style="margin-top:-6px">
-    <div style="width:100%"><b>본 서버 색 조합 고르기</b> <span class="hint">눌러보면 페이지 전체와 아이콘(B)이 그 색으로 바뀌어요. 챌린저스는 로즈골드 그대로예요.</span></div>
+    <div style="width:100%"><b>서버 색 조합 고르기</b> <span class="hint">왼쪽 색 = 본 서버, 오른쪽 색 = 챌린저스. 누르면 바탕색과 아이콘(B)이 바뀌어요. 위 스위치로 두 서버를 번갈아 보세요.</span></div>
     <div class="pals" id="pals"></div>
   </div>
   <header>
@@ -216,8 +217,8 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     <h1>메이플 재획 가계부<small id="charName"></small></h1>
     <span class="svname" id="svName" hidden></span>
     <div class="prices" title="새로 기록하는 날짜에 들어가는 시세예요. 이미 저장한 날짜는 그날 시세를 그대로 써요.">
-      <label>메소마켓 <input id="hdMr" type="text" inputmode="numeric" maxlength="4" placeholder="2303"><small>P / 1억</small></label>
-      <label>조각 <input id="hdFp" type="text" inputmode="decimal" maxlength="6" placeholder="566"><small>만</small></label>
+      <label title="메소마켓 시세: 1억 메소당 메이플포인트"><input id="hdMr" type="text" inputmode="numeric" maxlength="4" placeholder="0000"><small>P</small></label>
+      <label>조각 <input id="hdFp" type="text" inputmode="decimal" maxlength="6" placeholder="000"><small>만</small></label>
     </div>
     <span class="hint" id="backupHint"></span>
     <span class="sp"></span>
@@ -1052,7 +1053,7 @@ $('resetAll').onclick=()=>{if(!confirm(SVNAME[SV]+'의 모든 기록과 메모�
 /* ================= 서버 전환 ================= */
 const SVF=()=>SV==='chal'?'챌섭':'본섭';
 function applyServer(){document.body.dataset.sv=SV;$('svSwitch').setAttribute('aria-checked',String(SV==='chal'));$('svName').textContent=SVNAME[SV];
-  const dark=matchMedia('(prefers-color-scheme: dark)').matches;document.querySelector('meta[name=theme-color]').content=dark?(SV==='chal'?'#2f241c':'#1f1d26'):(SV==='chal'?'#efdccf':(typeof PAL!=='undefined'&&PAL?mix(PAL.c1,'#ffffff',.6):'#f3dcdc'))}
+  const dark=matchMedia('(prefers-color-scheme: dark)').matches;document.querySelector('meta[name=theme-color]').content=dark?(SV==='chal'?'#2f241c':'#1f1d26'):(false?'':(typeof PAL!=='undefined'&&PAL?mix(PAL[SV].c,'#ffffff',.72):'#f3dcdc'))}
 $('svSwitch').onclick=()=>{save();SV=SV==='main'?'chal':'main';try{localStorage.setItem(SV_KEY,SV)}catch(e){}
   loadState();applyServer();closeGoalForm();renderAll();setFavicon();toast(SVNAME[SV]+' 기록을 보여드려요')};
 
@@ -1066,34 +1067,36 @@ function savePrice(id){const el=$(id);
   $(id).addEventListener('input',e=>{if(id==='hdMr')e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);else e.target.value=e.target.value.replace(/[^\d.]/g,'')})});
 
 /* ================= 본 서버 색 조합 (시안) ================= */
+// 조합 = 본 서버 색 + 챌린저스 서버 색. c: 파스텔(바탕·막대·아이콘), d: 진한 톤(글자·버튼·스위치)
 const PALS=[
-  {id:'serenity-rose',name:'세레니티 + 로즈쿼츠',c1:'#92A8D1',c2:'#F7CAC9',d1:'#5B74B0',d2:'#D98C95'},
-  {id:'serenity-lilac',name:'세레니티 + 라일락',c1:'#9FB4E3',c2:'#D7B4E6',d1:'#6077BE',d2:'#A57CC0'},
-  {id:'peri-peach',name:'페리윙클 + 피치',c1:'#AAB6EE',c2:'#F8C8AE',d1:'#6B79C9',d2:'#D9906C'},
-  {id:'sky-rosegold',name:'하늘 + 로즈골드',c1:'#9DCBEB',c2:'#E7B6A0',d1:'#4A8DC0',d2:'#B9785C'},
-  {id:'mint-rosegold',name:'청록 민트 + 로즈골드',c1:'#8ED3C7',c2:'#E7B6A0',d1:'#3A978A',d2:'#B9785C'},
-  {id:'aqua-lavender',name:'아쿠아 + 라벤더',c1:'#8FD0D3',c2:'#BBAEE6',d1:'#3C9499',d2:'#7E6CC4'},
-  {id:'red',name:'지금 (빨강)',c1:'#EBA3A7',c2:'#E7B6A0',d1:'#C8414A',d2:'#B9785C'},
+  {id:'serenity',name:'세레니티',main:{n:'세레니티 블루',c:'#92A8D1',d:'#5873AE'},chal:{n:'로즈쿼츠',c:'#F2BFC6',d:'#C76E86'}},
+  {id:'serenity-rg',name:'세레니티 + 로즈골드',main:{n:'세레니티 블루',c:'#92A8D1',d:'#5873AE'},chal:{n:'로즈골드',c:'#E4B5A0',d:'#AE7152'}},
+  {id:'teal-rg',name:'청록 + 로즈골드',main:{n:'청록',c:'#8CCFC3',d:'#2F8F80'},chal:{n:'로즈골드',c:'#E4B5A0',d:'#AE7152'}},
+  {id:'sky-rg',name:'하늘 + 로즈골드',main:{n:'하늘',c:'#9CCBEA',d:'#3F86B8'},chal:{n:'로즈골드',c:'#E4B5A0',d:'#AE7152'}},
+  {id:'aqua-lilac',name:'아쿠아 + 라일락 핑크',main:{n:'아쿠아',c:'#8ECFD4',d:'#2F8C93'},chal:{n:'라일락 핑크',c:'#E2B6DA',d:'#A9659C'}},
+  {id:'peri-peach',name:'페리윙클 + 피치',main:{n:'페리윙클',c:'#A9B4EC',d:'#5E6CC0'},chal:{n:'피치',c:'#F6C4A8',d:'#C27A52'}},
+  {id:'red-rg',name:'지금 (빨강 + 로즈골드)',main:{n:'빨강',c:'#EBA3A7',d:'#C8414A'},chal:{n:'로즈골드',c:'#E4B5A0',d:'#AE7152'}},
 ];
 const PAL_KEY='maple-ledger:palette';
 let PAL=PALS.find(p=>p.id===localStorage.getItem(PAL_KEY))||PALS[0];
 function mix(a,b,t){const h=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=h(a),B=h(b);return '#'+A.map((v,i)=>Math.round(v+(B[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function themeRule(sv,t){return `body[data-sv=${sv}]{--accent:${t.d};--accent2:${t.c};--accent-soft:${mix(t.c,'#ffffff',.75)};--page:${mix(t.c,'#ffffff',.72)};--band:transparent;--bandimg:none;--knob:linear-gradient(135deg,${mix(t.d,t.c,.25)},${t.d});--bar:linear-gradient(90deg,${t.c},${t.d})}
+@media (prefers-color-scheme:dark){body[data-sv=${sv}]{--accent:${t.c};--accent2:${t.d};--accent-soft:${mix(t.d,'#15161c',.7)};--page:${mix(t.d,'#141418',.8)};--bandimg:none}}`}
 function applyPal(){const p=PAL;
-  $('palStyle').textContent=`body[data-sv=main]{--accent:${p.d1};--accent2:${p.c1};--accent-soft:${mix(p.c1,'#ffffff',.78)};--page:${mix(mix(p.c1,p.c2,.5),'#ffffff',.93)};--band:${mix(p.c1,'#ffffff',.6)};--bandimg:linear-gradient(90deg,${mix(p.c1,'#ffffff',.5)},${mix(p.c2,'#ffffff',.45)});--knob:linear-gradient(135deg,${p.d1},${p.d2});--bar:linear-gradient(90deg,${p.c1},${p.c2})}
-@media (prefers-color-scheme:dark){body[data-sv=main]{--accent:${p.c1};--accent2:${p.c2};--accent-soft:${mix(p.d1,'#15161c',.7)};--page:${mix(p.d1,'#141418',.88)};--band:${mix(p.d1,'#141418',.7)};--bandimg:linear-gradient(90deg,${mix(p.d1,'#141418',.65)},${mix(p.d2,'#141418',.65)})}}`;
+  $('palStyle').textContent=themeRule('main',p.main)+'\n'+themeRule('chal',p.chal);
   document.querySelectorAll('.pal').forEach(b=>b.classList.toggle('on',b.dataset.id===p.id));applyServer()}
 const ORB=new Image();ORB.src='icons/orb.png';
 function drawIconB(cv,p,S){const g=cv.getContext('2d');cv.width=cv.height=S;g.clearRect(0,0,S,S);
-  const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,p.c1);gr.addColorStop(1,p.c2);g.fillStyle=gr;
+  const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,p.main.c);gr.addColorStop(1,p.chal.c);g.fillStyle=gr;
   const r=S*.22;g.beginPath();g.moveTo(r,0);g.arcTo(S,0,S,S,r);g.arcTo(S,S,0,S,r);g.arcTo(0,S,0,0,r);g.arcTo(0,0,S,0,r);g.closePath();g.fill();
   g.save();g.shadowColor='rgba(40,30,60,.28)';g.shadowBlur=S*.05;g.shadowOffsetY=S*.02;g.fillStyle='#fff';g.beginPath();g.arc(S/2,S/2,S*.38,0,7);g.fill();g.restore();
   if(ORB.complete&&ORB.naturalWidth){const k=S*.66/Math.max(ORB.naturalWidth,ORB.naturalHeight),w=ORB.naturalWidth*k,h=ORB.naturalHeight*k;g.drawImage(ORB,(S-w)/2,(S-h)/2,w,h)}}
-function setFavicon(){const lk=document.querySelector('link[rel=icon]');const c=document.createElement('canvas');drawIconB(c,SV==='chal'?{c1:'#E7B6A0',c2:'#C98E72'}:PAL,64);try{lk.href=c.toDataURL()}catch(e){}}
+function setFavicon(){const lk=document.querySelector('link[rel=icon]');const c=document.createElement('canvas');drawIconB(c,PAL,64);try{lk.href=c.toDataURL()}catch(e){}}
 function renderPals(){
-  $('pals').innerHTML=PALS.map(p=>`<button class="pal" data-id="${p.id}"><canvas width="88" height="88"></canvas><span><b>${p.name}</b><span class="sw"><i style="background:${p.c1}"></i><i style="background:${p.c2}"></i></span></span></button>`).join('');
+  $('pals').innerHTML=PALS.map(p=>`<button class="pal" data-id="${p.id}"><canvas width="88" height="88"></canvas><span><b>${p.name}</b><span class="sw"><i style="background:${p.main.c}" title="본 서버"></i><i style="background:${p.chal.c}" title="챌린저스"></i></span><span class="hint" style="font-size:11px">본 ${p.main.n} · 챌 ${p.chal.n}</span></span></button>`).join('');
   document.querySelectorAll('.pal').forEach(b=>drawIconB(b.querySelector('canvas'),PALS.find(p=>p.id===b.dataset.id),88));
   document.querySelectorAll('.pal').forEach(b=>b.onclick=()=>{PAL=PALS.find(p=>p.id===b.dataset.id);try{localStorage.setItem(PAL_KEY,PAL.id)}catch(e){}
-    if(SV!=='main'){save();SV='main';try{localStorage.setItem(SV_KEY,SV)}catch(e){}loadState();renderAll()}applyPal();setFavicon()});
+    applyPal();setFavicon()});
   applyPal();setFavicon();
 }
 ORB.onload=renderPals;
