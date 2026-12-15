@@ -437,6 +437,14 @@ function isAsset(r){return !!r&&(r.meso!=null||r.mp!=null||r.frag!=null||!!r.imp
 function rateFp(r){return r&&r.fragPrice!=null?r.fragPrice:(S.settings.fragPrice||0)}
 function rateMp(r){const v=r&&r.mpPer1e8!=null?r.mpPer1e8:S.settings.mpPer1e8;return v?1e8/v:0}// 메포 1점당 메소
 let C={dates:[],by:{}};
+/* 메이플포인트는 계정 공용이라 두 서버 화면에 똑같이 보임.
+   본 서버: 메포 증감은 수익·자산에서 빼고 셈 (메소를 메포로 바꾼 건 '메포 전환'으로 손실 제외).
+   챌린저스: 메포를 자산으로 세되, 본 서버에서 전환해 넘어온 메포만큼은 수익에서 뺌 (번 게 아니니까). */
+function mpCounts(){return SV==='chal'}
+function xferIn(prevD,d,r){if(SV!=='chal')return 0;const M=loadJSON(KEYS.main,{}),R=M.records||{},ms=M.settings||{};let v=0;
+  for(const x in R){const t=R[x].toMp;if(!t||x>d||(prevD!=null&&x<=prevD))continue;
+    const mr=R[x].mpPer1e8||ms.mpPer1e8,cr=rateMp(r);v+=mr&&cr?t/1e8*mr*cr:t}
+  return v}
 function compute(){
   const dates=Object.keys(S.records).filter(d=>isAsset(S.records[d])).sort();
   const by={}; dates.forEach(d=>by[d]={H:{},D:{}});
@@ -459,14 +467,16 @@ function compute(){
       by[d].H[c]=h; by[d].D[c]=delta; if(h!=null) prevH=h;
     }
   }
+  const mpOn=mpCounts();let prevD=null;
   for(const d of dates){
     const r=S.records[d], o=by[d];
     if(r.imp&&r.imp.conv!=null) o.conv=r.imp.conv;
-    else if(o.D.meso!=null&&o.D.mp!=null&&o.D.frag!=null) o.conv=o.D.meso+o.D.frag*rateFp(r)+o.D.mp*rateMp(r);
+    else if(o.D.meso!=null&&o.D.mp!=null&&o.D.frag!=null) o.conv=o.D.meso+o.D.frag*rateFp(r)+(mpOn?o.D.mp*rateMp(r):0);
     else o.conv=null;
-    o.used=r.used||0; o.toMp=r.toMp||0;
-    o.profit=o.conv==null?null:o.conv+o.used+o.toMp;
-    o.asset=o.H.meso==null?null:o.H.meso+(o.H.frag||0)*rateFp(r)+(o.H.mp||0)*rateMp(r);
+    o.used=r.used||0; o.toMp=r.toMp||0; o.xferIn=xferIn(prevD,d,r);
+    o.profit=o.conv==null?null:o.conv+o.used+o.toMp-o.xferIn;
+    o.asset=o.H.meso==null?null:o.H.meso+(o.H.frag||0)*rateFp(r)+(mpOn?(o.H.mp||0)*rateMp(r):0);
+    prevD=d;
   }
   C={dates,by};
 }
@@ -527,6 +537,7 @@ function renderCal(){
         if(o.used) inner+=`<div class="usedtag">사용 ${eok(o.used)}</div>`;
       }
       if(r&&r.toMp) inner+=`<div class="usedtag">메포 전환 ${eok(r.toMp)}</div>`;
+      if(o&&o.xferIn) inner+=`<div class="usedtag">본섭 메포 ${eok(o.xferIn)} 제외</div>`;
       if(r&&r.memo) inner+=`<div class="memo">${esc(r.memo)}</div>`;
       h+=`<div class="c day${i===0?' c0':''}${d.slice(0,7)!==viewMonth?' other':''}${d===t?' today':''}" data-d="${d}" title="${esc(r&&r.memo||'')}">${inner}</div>`;
     }
@@ -687,12 +698,12 @@ function updatePreview(){
   if(r.imp){html=`이날 수익 <div class="big ${cls(r.imp.conv+ex)}">${eok(r.imp.conv+ex,true)}</div><div class="hint">가져온 값${exTxt?exTxt+' 더함':''}</div>`}
   else if(prev&&v.meso!=null&&prev.H.meso!=null){
     const dm=v.meso-prev.H.meso, df=v.frag!=null&&prev.H.frag!=null?v.frag-prev.H.frag:0, dp=v.mp!=null&&prev.H.mp!=null?v.mp-prev.H.mp:0;
-    const conv=dm+df*fp+dp*mpm, prof=conv+ex;
-    html=`이날 수익 (${md(prev.d)} 대비, 환산) <div class="big ${cls(prof)}">${eok(prof,true)}</div><div class="hint">메소 ${eok(dm,true)} · 조각 ${df?eok(df*fp,true):'0'} · 메포 ${dp?eok(dp*mpm,true):'0'}${exTxt?exTxt+' 제외':''}</div>`;
+    const mpOn=mpCounts(),xin=xferIn(prev.d,edDate,{mpPer1e8:v.mpPer1e8}),conv=dm+df*fp+(mpOn?dp*mpm:0), prof=conv+ex-xin;
+    html=`이날 수익 (${md(prev.d)} 대비, 환산) <div class="big ${cls(prof)}">${eok(prof,true)}</div><div class="hint">메소 ${eok(dm,true)} · 조각 ${df?eok(df*fp,true):'0'} ${mpOn?` · 메포 ${dp?eok(dp*mpm,true):'0'}`:` · 메포는 계정 공용이라 빼고 셈`}${exTxt?exTxt+' 제외':''}${xin?` · 본 서버에서 넘어온 메포 ${eok(xin)} 제외`:''}</div>`;
     if(!fp&&df) html+='<div class="warn hint">조각 시세가 비어 있어 조각은 0으로 계산돼요</div>';
   } else if(v.meso!=null){html='<span class="hint">이전 보유량 기록이 없어서 이 날짜가 기준일이 돼요.</span>'}
   else html='<span class="hint">보유량을 적거나 스크린샷을 붙여넣으면 이날 수익이 계산돼요. 메모만 적어도 저장돼요.</span>';
-  const tot=v.meso!=null?v.meso+(v.frag||0)*fp+(v.mp||0)*mpm:null;
+  const tot=v.meso!=null?v.meso+(v.frag||0)*fp+(mpCounts()?(v.mp||0)*mpm:0):null;
   if(tot!=null) html+=`<div class="hint" style="margin-top:4px">보유 자산 환산 ${eok(tot)}</div>`;
   $('edPreview').innerHTML=html;
 }
