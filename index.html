@@ -101,7 +101,10 @@ tr.tot td{font-weight:800;border-top:2px solid var(--line)}
 .rates{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--muted);cursor:pointer}
 .drop.hov{border-color:var(--accent);background:var(--accent-soft)}
-#shotCanvas{max-width:100%;display:block;border-radius:8px;cursor:crosshair;touch-action:none;margin-top:8px}
+#shotCanvas{max-width:100%;display:block;image-rendering:pixelated;border-radius:8px;cursor:crosshair;touch-action:none}
+.shotwrap{position:relative;margin-top:8px;display:inline-block;max-width:100%}
+.xbtn{position:absolute;top:6px;right:6px;width:30px;height:30px;border-radius:50%;border:0;background:rgba(20,24,34,.72);color:#fff;font-size:15px;font-weight:700;cursor:pointer;line-height:30px;padding:0}
+.xbtn:hover{background:var(--up)}
 .tools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .tool{border:2px solid var(--line);background:var(--card);border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;font-size:12.5px}
 .tool.on{border-color:currentColor}
@@ -229,7 +232,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
             <button class="btn sm ghost" id="clearBoxes">영역 모두 지우기</button>
           </div>
           <div class="hint" id="toolHint" style="margin-top:6px"></div>
-          <canvas id="shotCanvas"></canvas>
+          <div class="shotwrap"><canvas id="shotCanvas"></canvas><button class="xbtn" id="shotCancel" title="스크린샷 취소 (채운 숫자도 붙여넣기 전으로 되돌려요)" aria-label="스크린샷 취소">✕</button></div>
           <div id="ocrResults"></div>
           <div class="learned" id="learned"></div>
         </div>
@@ -289,7 +292,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 (()=>{
 'use strict';
 /* ================= 저장 ================= */
-const KEY='maple-ledger:v1', OCFG_KEY='maple-ledger:ocr-config', TPL_KEY='maple-ledger:ocr-templates';
+const KEY='maple-ledger:v1', OCFG_KEY='maple-ledger:ocr-config', TPL_KEY='maple-ledger:ocr-templates-v2';
 const $=id=>document.getElementById(id);
 function loadJSON(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:def}catch(e){return def}}
 function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('저장 실패: 브라우저 저장공간을 확인해주세요');return false}}
@@ -552,6 +555,7 @@ function openEditor(d){
   edSoje=r.soje??null; renderChips();
   $('edImpNote').innerHTML=r.imp?`<div class="note" style="margin:0 0 10px">meso.kr에서 가져온 날짜예요. 이날 수익은 가져온 값(<b class="${cls(r.imp.conv)}">${eok(r.imp.conv,true)}</b>)을 그대로 써요. 보유량을 적으면 자산 추이와 다음 날 수익 계산의 기준이 돼요.</div>`:'';
   $('edDel').style.display=S.records[d]?'':'none';
+  if(typeof resetShot==='function')resetShot(false);
   updatePreview(); openModal('mEdit');
 }
 function renderChips(){
@@ -613,11 +617,15 @@ $('edDel').onclick=()=>{if(!confirm(md(edDate)+' 기록을 지울까요?'))retur
 $('btnToday').onclick=()=>openEditor(todayStr());
 
 /* ================= 숫자 인식 (라이브러리 없이: 영역 지정 + 숫자 학습) ================= */
-const FIELDS={meso:{name:'메소',input:'inMeso',color:'#d98a00',group:'A'},mp:{name:'메포',input:'inMp',color:'#2f9e44',group:'A'},frag:{name:'조각',input:'inFrag',color:'#9b5de5',group:'B'}};
+const FIELDS={meso:{name:'메소',input:'inMeso',color:'#d98a00',group:'A',method:'plain'},mp:{name:'메포',input:'inMp',color:'#2f9e44',group:'A',method:'plain'},frag:{name:'조각',input:'inFrag',color:'#9b5de5',group:'B',method:'outline'}};
+// 사용자 스크린샷 6장으로 미리 학습해 둔 글꼴 (메소·메포 바 글꼴 = A, 아이템 개수 테두리 글꼴 = B)
+const BUILTIN_TPL=/*BUILTIN*/{"A":{"0":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.75}],"1":[{"v":[0,0,0,0.67,1,1,1,1,1,1,0.33,0.33,0.33,0.78,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.33,0.33,0.33,0.78,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1,0,0,0,0.67,1,1,1,1,1,1],"a":0.38}],"2":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.33,0.33,0.11,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0.22,0.33,1,0.89,0.67,0.22,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0.22,0.67,0.89,1,0.33,0.22,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0.67,0.78,1,1,1,0.67,0.67,0.67,0.67,0.67,1,1,1,1,1,1,1,1,1,1],"a":0.75}],"3":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.33,0.33,0.11,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0.22,0.67,0.67,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0.67,0.67,0.67,0.22,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.75}],"4":[{"v":[0,0,0,0,0,1,1,1,0.33,0,0,0,0,0.22,0.33,1,1,1,0.33,0,0,0,0,0.67,1,1,1,1,0.33,0,0,0.22,0.67,0.89,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0.67,0.78,1,0.56,0.33,1,1,1,0.33,0,1,1,1,0.33,0,1,1,1,0.33,0,1,1,1,0.33,0,1,1,1,0.33,0,1,1,1,0.56,0.33,1,1,1,0.56,0.33,1,1,1,1,1,1,1,1,1,1,0.33,0.33,0.33,0.33,0.33,1,1,1,0.56,0.33,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0,0,1,1,1,0.33,0],"a":0.75}],"5":[{"v":[1,1,1,1,1,1,1,1,1,1,1,1,1,0.78,0.67,0.67,0.67,0.67,0.67,0.67,1,1,1,0.33,0,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0,0,1,1,1,0.78,0.67,0.67,0.67,0.67,0.22,0,1,1,1,1,1,1,1,1,0.33,0,1,1,1,0.33,0,0,0.33,1,1,1,0.67,0.67,0.67,0.22,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0.67,0.67,0.67,0.22,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.75}],"6":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.11,0.33,0.33,0.33,1,1,1,0.33,0,0,0,0,0,0,1,1,1,0.78,0.67,0.67,0.67,0.67,0.22,0,1,1,1,1,1,1,1,1,0.33,0,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.75}],"7":[{"v":[1,1,1,1,1,1,1,1,1,1,0.67,0.67,0.67,0.67,0.67,0.67,0.78,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0.67,0.78,1,0.56,0.33,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0.22,0.33,1,0.89,0.67,0.22,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0],"a":0.75}],"8":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.75}],"9":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0,0.33,1,1,1,1,1,1,1,1,0,0.22,0.67,0.67,0.67,0.67,0.78,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0.67,0.67,0.67,0.22,0,0,0.33,1,1,1,1,1,1,0.33,0,0,0.33,1,1,1,0.33,0.56,1,0.78,0.67,0.67,0.78,1,0.56,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.75}],"억":[{"v":[0,1,1,1,1,0.67,0,0.33,1,1,0.67,1,0.56,0.33,0.78,0.89,0.44,0.33,1,1,1,1,0.33,0,0.67,1,0.78,0.56,1,1,1,1,0.33,0,0.67,1,1,1,1,1,1,1,0.33,0,0.67,1,0.78,0.56,1,1,0.67,1,0.56,0.33,0.78,0.89,0.44,0.33,1,1,0,1,1,1,1,0.67,0,0.33,1,1,0,0,0,0,0,0,0,0,0,0,0,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0,0.67,0.67,0.67,0.67,0.67,0.67,0.78,1,1,0,0,0,0,0,0,0,0.33,1,1,0,0,0,0,0,0,0,0.33,1,1,0,0,0,0,0,0,0,0.33,1,1,0,0,0,0,0,0,0,0.33,1,1],"a":0.9}],"만":[{"v":[1,1,1,1,1,1,0,1,1,0,1,1,0.33,0.33,1,1,0,1,1,0,1,1,0,0,1,1,0,1,1,0.33,1,1,0,0,1,1,0,1,1,1,1,1,0,0,1,1,0,1,1,0.33,1,1,0.33,0.33,1,1,0,1,1,0,1,1,1,1,1,1,0,1,1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0.33,0.33,0,0,0.33,0.33,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,1,1,0.33,0.33,0.33,0.33,0.33,0.33,0,0,1,1,1,1,1,1,1,1,0],"a":1}]},"B":{"1":[{"v":[0,0,0,0,0,0,0.33,1,1,1,0.33,0.33,0.33,0.33,0.33,0.33,0.56,1,1,1,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1,0,0,0,0,0,0,0.33,1,1,1],"a":0.33}],"2":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.44,0.67,0.67,0.67,0.67,0.67,0.67,0.44,0.33,1,0.67,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0.22,0.67,0.44,0.33,0,0,0,0.22,0.33,0.33,0.44,0.67,0.22,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0.22,0.67,0.44,0.33,0.33,0.22,0,0,0,0,0.33,1,0.33,0,0,0,0,0,0,1,0.67,0,0,0,0,0,0,0,0,1,0.89,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,1,1,1,1,1,1,1,1,1,1],"a":0.67}],"3":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.44,0.67,0.67,0.67,0.67,0.67,0.67,0.44,0.33,1,0.67,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0.44,0.67,0.67,0.67,0.67,0.44,0.33,0,0,0,0.44,0.67,0.67,0.67,0.67,0.44,0.33,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,0.33,0.44,0.67,0.67,0.67,0.67,0.67,0.67,0.44,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.67}],"4":[{"v":[0,0,0,0,0,0,0.33,1,0.33,0,0,0,0,0,0,0.33,0.56,1,0.33,0,0,0,0,0,0,1,1,1,0.33,0,0,0,0,0.67,1,0,0.33,1,0.33,0,0,0.11,0.33,0.56,0.67,0,0.33,1,0.33,0,0,0.33,1,0.33,0,0,0.33,1,0.33,0,0.67,0.56,0.33,0.11,0,0,0.33,1,0.33,0,1,0.78,0.33,0.33,0.33,0.33,0.56,1,0.56,0.33,1,1,1,1,1,1,1,1,1,1,0.33,0.33,0.33,0.33,0.33,0.33,0.56,1,0.56,0.33,0,0,0,0,0,0,0.33,1,0.33,0,0,0,0,0,0,0,0.33,1,0.33,0,0,0,0,0,0,0,0.33,1,0.33,0,0,0,0,0,0,0,0.33,1,0.33,0],"a":0.67}],"5":[{"v":[1,1,1,1,1,1,1,1,1,1,1,0.89,0.67,0.67,0.67,0.67,0.67,0.67,0.67,0.67,1,0.67,0,0,0,0,0,0,0,0,1,0.67,0,0,0,0,0,0,0,0,1,0.78,0.33,0.33,0.33,0.33,0.33,0.33,0.11,0,1,1,1,1,1,1,1,1,0.33,0,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.33,0.56,0.67,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,0.33,0.44,0.67,0.67,0.67,0.67,0.67,0.67,0.44,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.67}],"6":[{"v":[0,0,0,0.67,1,1,1,1,0.33,0,0,0.11,0.33,0.56,0.67,0.67,0.67,0.67,0.22,0,0,0.33,1,0.33,0,0,0,0,0,0,1,0.67,0,0,0,0,0,0,0,0,1,0.78,0.33,0.33,0.33,0.33,0.33,0.33,0.11,0,1,1,1,1,1,1,1,1,0.33,0,1,0.78,0.33,0.33,0.33,0.33,0.33,0.33,0.56,0.67,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,0.33,0.44,0.67,0.67,0.67,0.67,0.67,0.67,0.44,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.67}],"9":[{"v":[0,0.33,1,1,1,1,1,1,0.33,0,0.33,0.44,0.67,0.67,0.67,0.67,0.67,0.67,0.44,0.33,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,1,0.67,0,0,0,0,0,0,0.67,1,0.67,0.56,0.33,0.33,0.33,0.33,0.33,0.33,0.78,1,0,0.33,1,1,1,1,1,1,1,1,0,0.11,0.33,0.33,0.33,0.33,0.33,0.33,0.78,1,0,0,0,0,0,0,0,0,0.67,1,0,0,0,0,0,0,0,0,0.67,1,0,0.22,0.67,0.67,0.67,0.67,0.67,0.67,0.44,0.33,0,0.33,1,1,1,1,1,1,0.33,0],"a":0.67}]}}/*END*/;
+const GLYPHS={A:'0123456789억만',B:'0123456789'};
 const GROUPNAME={A:'메소·메포',B:'조각'};
 let OC=Object.assign({imgW:0,imgH:0,boxes:{meso:[],mp:[],frag:[]},bin:{}},loadJSON(OCFG_KEY,{}));
 ['meso','mp','frag'].forEach(f=>{OC.boxes[f]=OC.boxes[f]||[];OC.bin[f]=Object.assign({mode:'auto',thr:0},OC.bin[f]||{})});
 let TPL=Object.assign({A:{},B:{}},loadJSON(TPL_KEY,{}));
+let LEARN_RAW=false; // 개발용: true면 내장 학습 없이 처음부터
 const shot={src:null,w:0,h:0,boxes:{meso:[],mp:[],frag:[]},tool:null,add:false,res:{}};
 const FW=10,FH=14;
 
@@ -628,7 +636,7 @@ function otsuRange(hist,lo,hi){let n=0,sum=0;for(let i=lo;i<=hi;i++){n+=hist[i];
   return thr}
 function maskFor(L,w,h,thr,mode){const n=w*h,mask=new Uint8Array(n);for(let i=0;i<n;i++)mask[i]=mode==='light'?(L[i]>thr?1:0):(L[i]<=thr?1:0);return {w,h,mask,thr,mode}}
 function segScore(gl){if(!gl.length)return -1;const hs=gl.map(g=>g.y1-g.y0+1).sort((a,b)=>a-b),med=hs[Math.floor(hs.length/2)];
-  const good=gl.filter(g=>{const gh=g.y1-g.y0+1,gw=g.x1-g.x0+1;return Math.abs(gh-med)<=med*.2&&gw<=gh*1.3}).length;return good-(gl.length-good)*.5}
+  const good=gl.filter(g=>{const gh=g.y1-g.y0+1,gw=g.x1-g.x0+1;return Math.abs(gh-med)<=med*.35&&gw<=gh*1.3}).length;return good-(gl.length-good)*.5}
 // 글자색(밝은/어두운)과 기준 밝기를 정해 흑백으로 나누기. 기준이 '자동'이면 후보 몇 개를 나눠 보고 숫자 모양이 가장 고른 쪽을 고름
 function binarize(id,cfg){
   const {width:w,height:h,data}=id,n=w*h,L=new Float32Array(n),hist=new Array(256).fill(0);
@@ -639,8 +647,20 @@ function binarize(id,cfg){
   if(cfg.thr)return maskFor(L,w,h,cfg.thr,mode);
   const t2=mode==='light'?otsuRange(hist,Math.min(255,t1+1),255):otsuRange(hist,0,Math.max(0,t1-1));
   let best=null;
-  for(const t of [t1,t2]){const b=maskFor(L,w,h,t,mode);b.gl=segment(b);b.score=segScore(b.gl);if(!best||b.score>best.score)best=b}
+  for(const t of [...new Set([t1,t2,60,90,120,150,180,210].filter(t=>mode==='light'?t<250:t>5))]){const b=maskFor(L,w,h,t,mode);b.gl=segment(b);b.score=segScore(b.gl);if(!best||b.score>best.score)best=b}
   return best;
+}
+// 아이템 개수 글꼴: 검은 테두리 안쪽(채워진 부분)만 글자로 봄. 테두리 밖에서부터 채워 들어가서 닿지 않는 곳 = 글자 속
+function outlineMask(id,cfg){
+  const {width:w,height:h,data}=id,n=w*h,dark=new Uint8Array(n),seen=new Uint8Array(n),thr=cfg&&cfg.thr?cfg.thr:70;
+  for(let i=0;i<n;i++)dark[i]=luminance(data,i*4)<thr?1:0;
+  const st=[];const push=i=>{if(!dark[i]&&!seen[i]){seen[i]=1;st.push(i)}};
+  for(let x=0;x<w;x++){push(x);push((h-1)*w+x)}for(let y=0;y<h;y++){push(y*w);push(y*w+w-1)}
+  while(st.length){const p=st.pop(),x=p%w,y=(p/w)|0;if(x>0)push(p-1);if(x<w-1)push(p+1);if(y>0)push(p-w);if(y<h-1)push(p+w)}
+  const mask=new Uint8Array(n);
+  // 글자 속은 흰색~하늘색. 글자 사이에 갇힌 회색 배경은 빼기
+  for(let i=0;i<n;i++){if(dark[i]||seen[i])continue;const r=data[i*4],g=data[i*4+1],b=data[i*4+2];mask[i]=(r>=245&&g>=245&&b>=245)||(r>=130&&g>=180&&b>=230&&b-r>=15)?1:0}
+  return {w,h,mask,thr,mode:'outline'};
 }
 function segment(b){
   const {w,h,mask}=b,lab=new Int32Array(w*h).fill(-1),comps=[];
@@ -664,7 +684,7 @@ function segment(b){
   let out=gl.filter(g=>{const gh=g.y1-g.y0+1;return gh>=refH*.6&&gh<=refH*1.5});
   // 붙어버린 두 글자 나누기
   const ws=out.map(g=>g.x1-g.x0+1).filter(x=>x>refH*.4).sort((a,b)=>a-b),mw=ws[Math.floor(ws.length/2)];
-  if(mw&&ws.length>=3){const res=[];for(const g of out){const gw=g.x1-g.x0+1,k=Math.round(gw/mw);if(k>=2&&gw>mw*1.6){for(let j=0;j<k;j++){const a=g.x0+Math.round(gw*j/k),z=g.x0+Math.round(gw*(j+1)/k)-1;res.push(tighten(b,{x0:a,x1:z,y0:g.y0,y1:g.y1}))}}else res.push(g)}out=res}
+  if(mw&&ws.length>=3){const res=[];for(const g of out){const gw=g.x1-g.x0+1,k=Math.round(gw/mw);if(k>=2&&gw>mw*2.2){for(let j=0;j<k;j++){const a=g.x0+Math.round(gw*j/k),z=g.x0+Math.round(gw*(j+1)/k)-1;res.push(tighten(b,{x0:a,x1:z,y0:g.y0,y1:g.y1}))}}else res.push(g)}out=res}
   return out;
 }
 function tighten(b,g){let y0=g.y1,y1=g.y0;for(let y=g.y0;y<=g.y1;y++)for(let x=g.x0;x<=g.x1;x++)if(b.mask[y*b.w+x]){if(y<y0)y0=y;if(y>y1)y1=y}return {x0:g.x0,x1:g.x1,y0:Math.min(y0,y1),y1:Math.max(y0,y1),n:0}}
@@ -677,15 +697,15 @@ function feature(b,g){
 }
 function fdist(f,t){let s=0;for(let i=0;i<f.v.length;i++)s+=Math.abs(f.v[i]-t.v[i]);return s/f.v.length+0.6*Math.abs(f.a-t.a)}
 function classify(f,group){
-  let best=null,bd=1e9;const T=TPL[group]||{};
-  for(const dg in T)for(const t of T[dg]){const d=fdist(f,t);if(d<bd){bd=d;best=dg}}
-  return bd<0.16?{c:best,d:bd}:{c:'?',d:bd};
+  let best=null,bd=1e9;
+  for(const T of (LEARN_RAW?[TPL[group]]:[BUILTIN_TPL[group],TPL[group]]))for(const dg in (T||{}))for(const t of T[dg]){const d=fdist(f,t);if(d<bd){bd=d;best=dg}}
+  return bd<0.035?{c:best,d:bd}:{c:'?',d:bd};
 }
 function recognizeBox(field,box){
   const ctx=shot.src.getContext('2d',{willReadFrequently:true});
   const x=Math.max(0,Math.round(box.x)),y=Math.max(0,Math.round(box.y)),w=Math.min(shot.w-x,Math.round(box.w)),h=Math.min(shot.h-y,Math.round(box.h));
   if(w<2||h<2)return null;
-  const id=ctx.getImageData(x,y,w,h),b=binarize(id,OC.bin[field]),gl=b.gl||segment(b);
+  const id=ctx.getImageData(x,y,w,h),b=FIELDS[field].method==='outline'?outlineMask(id,OC.bin[field]):binarize(id,OC.bin[field]),gl=b.gl||segment(b);
   const feats=gl.map(g=>feature(b,g)),chars=feats.map(f=>classify(f,FIELDS[field].group));
   const text=chars.map(c=>c.c).join('');
   return {b,gl,feats,chars,text,ok:text.length>0&&!text.includes('?')};
@@ -697,16 +717,18 @@ function runField(field){
 function applyField(field){
   const parts=shot.res[field]||[];const inp=$(FIELDS[field].input);
   if(!parts.length)return;
-  const vals=parts.map(p=>p.edit!=null?p.edit:p.text);
-  const allOk=vals.every(v=>/^\d+$/.test(v));
-  if(allOk){inp.value=comma(vals.reduce((a,v)=>a+Number(v),0));inp.classList.remove('ocr-check');inp.classList.add('ocr-ok')}
+  const vals=parts.map(p=>p.edit!=null?p.edit:p.text).map(v=>/^[\d억만]+$/.test(v)&&/\d/.test(v)?parseNum(v):null);
+  const allOk=vals.every(v=>v!=null)&&!(field==='frag'&&parts.length>1&&!parts.every(p=>p.edit!=null));
+  if(vals.every(v=>v!=null))inp.value=comma(vals.reduce((a,v)=>a+v,0));
+  if(allOk){inp.classList.remove('ocr-check');inp.classList.add('ocr-ok')}
   else{inp.classList.remove('ocr-ok');inp.classList.add('ocr-check')}
   updatePreview();
 }
 function runAll(){['meso','mp','frag'].forEach(runField);drawShot();renderOcr()}
 function teach(field,pi){
-  const p=shot.res[field][pi],val=String(p.edit!=null?p.edit:p.text).replace(/\D/g,'');
-  if(!val){toast('정답 숫자를 먼저 적어주세요');return}
+  const p=shot.res[field][pi],val=String(p.edit!=null?p.edit:p.text).replace(/[^\d억만?]/g,'');
+  if(!val||val.includes('?')){toast('"?" 자리에 맞는 숫자를 적은 뒤 눌러주세요');return}
+  if(FIELDS[field].group==='B'&&/[억만]/.test(val)){toast('조각 개수는 숫자만 적어주세요');return}
   if(val.length!==p.gl.length){toast(`글자를 ${p.gl.length}개 찾았는데 적은 숫자는 ${val.length}자리예요. 영역이나 밝기 설정을 조절해주세요`);return}
   const g=FIELDS[field].group;TPL[g]=TPL[g]||{};
   [...val].forEach((ch,i)=>{const arr=TPL[g][ch]=TPL[g][ch]||[];if(arr.some(t=>fdist(p.feats[i],t)<0.02))return;arr.push(p.feats[i]);if(arr.length>6)arr.shift()});
@@ -722,8 +744,8 @@ function renderOcr(){
     const F=FIELDS[f],parts=shot.res[f]||[];
     h+=`<div class="ores"><h4><span style="color:${F.color}">■</span>${F.name}${parts.length?'':' <span class="hint">영역을 지정해주세요</span>'}<span style="flex:1"></span>
       <details class="bin" data-f="${f}"><summary>밝기 설정</summary><div class="row" style="margin-top:4px;font-size:12px">
-      <select data-k="mode"><option value="auto">글자색 자동</option><option value="light">밝은 글자</option><option value="dark">어두운 글자</option></select>
-      <label class="hint">기준 <input type="range" min="0" max="255" data-k="thr" value="${OC.bin[f].thr}"> <span>${OC.bin[f].thr||'자동'}</span></label></div></details></h4>`;
+      ${F.method==='outline'?'':'<select data-k="mode"><option value="auto">글자색 자동</option><option value="light">밝은 글자</option><option value="dark">어두운 글자</option></select>'}
+      <label class="hint">${F.method==='outline'?'테두리 기준':'기준'} <input type="range" min="0" max="255" data-k="thr" value="${OC.bin[f].thr}"> <span>${OC.bin[f].thr||'자동'}</span></label></div></details></h4>`;
     parts.forEach((p,i)=>{
       const bad=p.chars.filter(c=>c.c==='?').length;
       h+=`<div class="part"><canvas data-f="${f}" data-i="${i}"></canvas>
@@ -734,7 +756,7 @@ function renderOcr(){
     h+='</div>';
   }
   $('ocrResults').innerHTML=h;
-  document.querySelectorAll('#ocrResults details.bin').forEach(dt=>{const f=dt.dataset.f;dt.querySelector('select').value=OC.bin[f].mode;if(OC.bin[f].mode!=='auto'||OC.bin[f].thr)dt.open=true});
+  document.querySelectorAll('#ocrResults details.bin').forEach(dt=>{const f=dt.dataset.f;const sel=dt.querySelector('select');if(sel)sel.value=OC.bin[f].mode;if(OC.bin[f].mode!=='auto'||OC.bin[f].thr)dt.open=true});
   document.querySelectorAll('#ocrResults .part canvas').forEach(cv=>{
     const p=shot.res[cv.dataset.f][+cv.dataset.i],b=p.b,sc=Math.max(1,Math.min(6,Math.floor(300/b.w)||1));
     cv.width=b.w*sc;cv.height=b.h*sc;cv.style.width=Math.min(b.w*sc,360)+'px';
@@ -744,11 +766,11 @@ function renderOcr(){
     g.imageSmoothingEnabled=false;g.drawImage(tmp,0,0,b.w*sc,b.h*sc);
     p.gl.forEach((gl,j)=>{const ch=p.chars[j].c;g.strokeStyle=ch==='?'?'#ff5252':'#51cf66';g.lineWidth=1;g.strokeRect(gl.x0*sc+.5,gl.y0*sc+.5,(gl.x1-gl.x0+1)*sc-1,(gl.y1-gl.y0+1)*sc-1)});
   });
-  const L=g=>{const T=TPL[g]||{};return `${GROUPNAME[g]}: `+[...'0123456789'].map(d=>`<span class="${T[d]&&T[d].length?'y':'n'}">${d}</span>`).join('')};
-  $('learned').innerHTML='학습한 숫자 — '+L('A')+' &nbsp; '+L('B')+'<div class="hint" style="margin-top:4px">처음엔 숫자를 모르니 "?"로 나와요. 옆 칸에 맞는 숫자를 적고 "이 숫자로 학습"을 누르면 그 글꼴을 기억해서, 다음 스크린샷부터는 자동으로 채워요.</div>';
+  const L=g=>{const has=d=>(TPL[g]&&TPL[g][d]&&TPL[g][d].length)||(!LEARN_RAW&&BUILTIN_TPL[g][d]&&BUILTIN_TPL[g][d].length);return `${GROUPNAME[g]}: `+[...GLYPHS[g]].map(d=>`<span class="${has(d)?'y':'n'}">${d}</span>`).join('')};
+  $('learned').innerHTML='아는 글자 — '+L('A')+' &nbsp; '+L('B')+'<div class="hint" style="margin-top:4px">모르는 글자는 "?"로 나오고 칸이 노래져요. 옆 칸을 맞게 고친 뒤 "이 숫자로 학습"을 누르면 다음부터 알아봐요. 학습은 기록을 바꾸지 않아요.</div>';
 }
 $('ocrResults').addEventListener('input',e=>{const t=e.target;
-  if(t.matches('.part input')){const p=shot.res[t.dataset.f][+t.dataset.i];p.edit=t.value.replace(/[^\d?]/g,'');applyField(t.dataset.f);return}
+  if(t.matches('.part input')){const p=shot.res[t.dataset.f][+t.dataset.i];p.edit=t.value.replace(/[^\d?억만]/g,'');applyField(t.dataset.f);return}
   if(t.matches('details.bin input[type=range]')){t.nextElementSibling.textContent=t.value==='0'?'자동':t.value}});
 $('ocrResults').addEventListener('change',e=>{const t=e.target,dt=t.closest('details.bin');if(!dt)return;const f=dt.dataset.f;
   if(t.dataset.k==='mode')OC.bin[f].mode=t.value;else OC.bin[f].thr=+t.value;saveJSON(OCFG_KEY,OC);runField(f);renderOcr();drawShot()});
@@ -756,7 +778,7 @@ $('ocrResults').addEventListener('click',e=>{const b=e.target.closest('[data-tea
 
 function drawShot(){
   const cv=$('shotCanvas');if(!shot.src)return;
-  const maxW=Math.min(shot.w,cv.parentElement.clientWidth||700);const sc=maxW/shot.w;
+  const maxW=Math.min(shot.w*3,$('shotArea').clientWidth||700);const sc=maxW/shot.w;
   cv.width=shot.w;cv.height=shot.h;cv.style.width=maxW+'px';cv.style.height=(shot.h*sc)+'px';
   const g=cv.getContext('2d');g.drawImage(shot.src,0,0);
   const lw=Math.max(2,2/sc);
@@ -785,15 +807,71 @@ $('shotCanvas').addEventListener('pointerup',e=>{const d=shot.drag;shot.drag=nul
   runField(f);drawShot();renderOcr();
   const next={meso:'mp',mp:'frag'}[f];if(!shot.add&&next&&!shot.boxes[next].length)setTool(next);else setTool(null);
 });
+/* 스크린샷에서 메소 바(동전 아이콘), 메포 바, 솔 에르다 조각 아이콘 옆 개수를 자동으로 찾기 */
+function autoLocate(cv){
+  const w=cv.width,h=cv.height,d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data,n=w*h;
+  const out={meso:[],mp:[],frag:[]};
+  // 1) 흰색 둥근 바 찾기
+  const wh=new Uint8Array(n);for(let i=0;i<n;i++)wh[i]=d[i*4]>=250&&d[i*4+1]>=250&&d[i*4+2]>=250?1:0;
+  const lab=new Int32Array(n).fill(-1),comps=[];
+  for(let i=0;i<n;i++){if(!wh[i]||lab[i]>=0)continue;const id=comps.length;let x0=w,x1=0,y0=h,y1=0,c=0;const st=[i];lab[i]=id;
+    while(st.length){const p=st.pop(),x=p%w,y=(p/w)|0;c++;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&wh[p-1]&&lab[p-1]<0){lab[p-1]=id;st.push(p-1)}if(x<w-1&&wh[p+1]&&lab[p+1]<0){lab[p+1]=id;st.push(p+1)}
+      if(y>0&&wh[p-w]&&lab[p-w]<0){lab[p-w]=id;st.push(p-w)}if(y<h-1&&wh[p+w]&&lab[p+w]<0){lab[p+w]=id;st.push(p+w)}}
+    comps.push({x0,x1,y0,y1,c,w:x1-x0+1,h:y1-y0+1})}
+  const pills=comps.filter(c=>c.h>=12&&c.h<=48&&c.w>=c.h*4&&c.c>=c.w*c.h*.55);
+  for(const p of pills){let coin=0;for(let y=p.y0;y<=p.y1;y++)for(let x=p.x0;x<=Math.min(p.x1,p.x0+p.h*2);x++){const i=(y*w+x)*4;if(d[i]>200&&d[i+1]>110&&d[i+1]<215&&d[i+2]<100)coin++}p.coin=coin}
+  const meso=pills.filter(p=>p.coin>=6).sort((a,b)=>b.coin-a.coin)[0];
+  const textBox=p=>{const mid=(p.y0+p.y1)>>1;let run=0,end=-1;
+    // 왼쪽 아이콘(동전·P) 끝 찾기: 가운데 줄에서 처음 나오는 3칸 이상 덩어리
+    for(let x=p.x0+2;x<=p.x0+p.h*3&&x<=p.x1;x++){let non=false;for(let y=mid-2;y<=mid+2;y++){if(luminance(d,(y*w+x)*4)<240)non=true}
+      if(non){run++;end=x}else{if(run>=3)break;run=0;end=-1}}
+    const x0=(end>0?end:p.x0+p.h)+3,x1=p.x1-3;return x1-x0>8?{x:x0,y:p.y0+1,w:x1-x0+1,h:p.h-2}:null};
+  if(meso){const b=textBox(meso);if(b)out.meso=[b];
+    const mp=pills.filter(p=>p!==meso&&Math.abs((p.y0+p.y1)/2-(meso.y0+meso.y1)/2)<meso.h/2&&p.x0>meso.x1-2).sort((a,b)=>a.x0-b.x0)[0];
+    if(mp){const b2=textBox(mp);if(b2)out.mp=[b2]}}
+  // 2) 솔 에르다 조각 아이콘(보라·파랑 소용돌이) → 그 아래 왼쪽의 개수
+  const CS=4,cw=Math.ceil(w/CS),ch=Math.ceil(h/CS),cell=new Uint16Array(cw*ch);
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4,r=d[i],g=d[i+1],b=d[i+2];if(b>190&&g<175&&b-g>55&&r<230&&r>60)cell[((y/CS)|0)*cw+((x/CS)|0)]++}
+  const cl=new Int32Array(cw*ch).fill(-1),icons=[];
+  for(let i=0;i<cw*ch;i++){if(cell[i]<2||cl[i]>=0)continue;const id=icons.length;let x0=cw,x1=0,y0=ch,y1=0,c=0;const st=[i];cl[i]=id;
+    while(st.length){const p=st.pop(),x=p%cw,y=(p/cw)|0;c+=cell[p];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=cw||ny>=ch)continue;const q=ny*cw+nx;if(cell[q]>=2&&cl[q]<0){cl[q]=id;st.push(q)}}}
+    icons.push({x0:x0*CS,x1:x1*CS+CS-1,y0:y0*CS,y1:y1*CS+CS-1,c})}
+  for(const ic of icons){const iw=ic.x1-ic.x0+1,ih=ic.y1-ic.y0+1;if(iw<10||ih<8||iw>70||ih>70||ic.c<40)continue;
+    const wx0=Math.max(0,ic.x0-18),wx1=Math.min(w-1,ic.x1+10),wy0=Math.max(0,ic.y0+(ih>>1)),wy1=Math.min(h-1,ic.y1+16);
+    let bx0=w,bx1=-1,by0=h,by1=-1;
+    for(let y=wy0;y<=wy1;y++)for(let x=wx0;x<=wx1;x++){if(luminance(d,(y*w+x)*4)<60){if(x<bx0)bx0=x;if(x>bx1)bx1=x;if(y<by0)by0=y;if(y>by1)by1=y}}
+    if(bx1<0)continue;const th=by1-by0+1,tw=bx1-bx0+1;if(th<6||th>24||tw<5||tw>60)continue;
+    const box={x:Math.max(0,bx0-2),y:Math.max(0,by0-2),w:Math.min(w-1,bx1+2)-Math.max(0,bx0-2)+1,h:Math.min(h-1,by1+2)-Math.max(0,by0-2)+1};
+    if(!out.frag.some(b=>Math.abs(b.x-box.x)<8&&Math.abs(b.y-box.y)<8))out.frag.push(box)}
+  out.frag.sort((a,b)=>a.y-b.y||a.x-b.x);
+  return out;
+}
+const DROP_HTML='스크린샷을 <b>Ctrl+V</b>로 붙여넣거나, 여기로 끌어다 놓거나, 눌러서 고르세요<input type="file" id="fileIn" accept="image/*" hidden>';
+function resetShot(restore){
+  if(restore&&shot.before){for(const f of ['meso','mp','frag']){const el=$(FIELDS[f].input);el.value=shot.before[f];}}
+  for(const f of ['meso','mp','frag'])$(FIELDS[f].input).classList.remove('ocr-ok','ocr-check');
+  shot.src=null;shot.w=shot.h=0;shot.res={};shot.boxes={meso:[],mp:[],frag:[]};shot.before=null;shot.drag=null;setTool(null);
+  $('shotArea').style.display='none';$('drop').innerHTML=DROP_HTML;bindFile();$('ocrResults').innerHTML='';
+  if(restore)updatePreview();
+}
+$('shotCancel').onclick=()=>{resetShot(true);toast('스크린샷을 취소했어요')};
 async function loadShot(blob){
   let bmp;try{bmp=await createImageBitmap(blob)}catch(e){toast('이미지를 열 수 없어요');return}
   const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d',{willReadFrequently:true}).drawImage(bmp,0,0);
+  if(!shot.src)shot.before={meso:$('inMeso').value,mp:$('inMp').value,frag:$('inFrag').value};
   shot.src=c;shot.w=c.width;shot.h=c.height;shot.res={};
   shot.boxes={meso:[],mp:[],frag:[]};
-  if(OC.imgW){const sx=shot.w/OC.imgW,sy=shot.h/OC.imgH;if(Math.abs(sx-sy)<0.02){for(const f of ['meso','mp','frag'])shot.boxes[f]=(OC.boxes[f]||[]).map(b=>({x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy}))}}
+  let auto={meso:[],mp:[],frag:[]};try{auto=autoLocate(c)}catch(e){console.warn(e)}
+  shot.auto={};
+  for(const f of ['meso','mp','frag']){if(auto[f].length){shot.boxes[f]=auto[f];shot.auto[f]=true}}
+  if(OC.imgW){const sx=shot.w/OC.imgW,sy=shot.h/OC.imgH;if(Math.abs(sx-sy)<0.02){for(const f of ['meso','mp','frag'])if(!shot.boxes[f].length)shot.boxes[f]=(OC.boxes[f]||[]).map(b=>({x:b.x*sx,y:b.y*sy,w:b.w*sx,h:b.h*sy}))}}
   $('shotArea').style.display='';$('drop').innerHTML='다른 스크린샷으로 바꾸려면 다시 붙여넣거나 여기를 누르세요<input type="file" id="fileIn" accept="image/*" hidden>';bindFile();
   const has=['meso','mp','frag'].some(f=>shot.boxes[f].length);
-  if(has){runAll();const miss=['meso','mp','frag'].filter(f=>(shot.res[f]||[]).some(p=>!p.ok));toast(miss.length?'확인이 필요한 숫자가 있어요 (노란 칸)':'숫자를 채웠어요. 확인 후 저장하세요')}
+  if(has){runAll();const miss=['meso','mp','frag'].filter(f=>!(shot.res[f]||[]).length||(shot.res[f]||[]).some(p=>!p.ok));
+    toast(miss.length?'확인이 필요한 칸이 있어요: '+miss.map(f=>FIELDS[f].name).join(', '):'숫자를 채웠어요. 확인 후 저장하세요');
+    $('toolHint').textContent=['meso','mp','frag'].filter(f=>shot.auto[f]).length?'자동으로 찾은 영역이에요. 틀렸으면 위 버튼을 누르고 직접 드래그해서 다시 잡으세요.':''}
   else{drawShot();renderOcr();setTool('meso')}
 }
 window.__loadShot=loadShot;
@@ -883,7 +961,7 @@ $('resetAll').onclick=()=>{if(!confirm('모든 기록과 메모장을 지울까�
 /* ================= 시작 ================= */
 function renderAll(){compute();renderCards();renderCal();drawGraph();if($('listCard').style.display!=='none')renderList()}
 renderAll();
-window.__ml={get S(){return S},get C(){return C},get TPL(){return TPL},shot,segment,binarize};
+window.__ml={get S(){return S},get C(){return C},get TPL(){return TPL},shot,segment,binarize,autoLocate,BUILTIN_TPL,set raw(v){LEARN_RAW=v}};
 })();
 </script>
 </body>
