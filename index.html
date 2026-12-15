@@ -75,6 +75,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 60px}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
 header h1{font-size:20px;margin:0;font-weight:800;letter-spacing:-.3px}
+.apptitle{margin:6px 0 16px;font-size:32px;font-weight:900;letter-spacing:-1px;line-height:1.15;color:var(--accent);transition:color .4s}
+.apptitle small{font-size:16px;font-weight:700;color:var(--muted);margin-left:10px;letter-spacing:-.2px}
+@media (max-width:760px){.apptitle{font-size:24px;margin-bottom:12px}}
 header h1 small{font-weight:600;color:var(--muted);font-size:14px;margin-left:6px}
 header .sp{flex:1}
 .hint{color:var(--muted);font-size:12.5px}
@@ -211,11 +214,12 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 <body>
 <div class="topband"></div>
 <div class="wrap">
+  <h1 class="apptitle">메이플 재획 가계부<small id="charName"></small></h1>
   <header>
     <button class="svsw" id="svSwitch" role="switch" aria-checked="false" aria-label="서버 바꾸기: 본 서버 / 챌린저스 서버"><i class="knob"></i><span class="l-main">본 서버</span><span class="l-chal">챌린저스</span></button>
-    <h1>메이플 재획 가계부<small id="charName"></small></h1>
     <span class="svname" id="svName" hidden></span>
     <div class="prices" title="새로 기록하는 날짜에 들어가는 시세예요. 이미 저장한 날짜는 그날 시세를 그대로 써요.">
+      <label title="메소마켓 시세: 1억 메소당 메이플포인트">메소마켓 <input id="hdMr" type="text" inputmode="numeric" maxlength="4" placeholder="0000"><small>P</small></label>
       <label>조각 <input id="hdFp" type="text" inputmode="decimal" maxlength="6" placeholder="000"><small>만</small></label>
     </div>
     <span class="hint" id="backupHint"></span>
@@ -497,7 +501,7 @@ function renderCards(){
   const m=sumRange(ms,me);
   $('monthProfit').innerHTML=`<span class="${cls(m.earned)}">${m.days?eok(m.earned,true):'-'}</span>`;
   $('monthDetail').innerHTML=`소재 <b>${m.soje}</b>회 · 기록 <b>${m.days}</b>일`+(m.days?` · 하루 평균 <b class="${cls(m.earned)}">${eok(m.earned/m.days,true)}</b>`:'');
-  $('charName').textContent=S.name?'· '+S.name:'';
+  $('charName').textContent=S.name||'';
   const nRec=Object.keys(S.records).length;
   if(!nRec) $('backupHint').textContent='';
   else if(!S.lastBackup) $('backupHint').innerHTML='<span class="warn">백업한 적 없음</span>';
@@ -1060,15 +1064,15 @@ $('svSwitch').onclick=()=>{save();SV=SV==='main'?'chal':'main';try{localStorage.
   loadState();applyServer();closeGoalForm();renderAll();setFavicon();toast(SVNAME[SV]+' 기록을 보여드려요')};
 
 /* ================= 헤더 시세 ================= */
-function fillPrices(){if(document.activeElement!==$('hdFp'))$('hdFp').value=S.settings.fragPrice?String(+(S.settings.fragPrice/1e4).toFixed(1)):''}
+function fillPrices(){if(document.activeElement!==$('hdMr'))$('hdMr').value=S.settings.mpPer1e8||'';if(document.activeElement!==$('hdFp'))$('hdFp').value=S.settings.fragPrice?String(+(S.settings.fragPrice/1e4).toFixed(1)):''}
 function savePrice(id){const el=$(id);
   if(id==='hdMr'){const v=parseInt(el.value.replace(/\D/g,''));const nv=isFinite(v)&&v>0?v:null;if(nv===S.settings.mpPer1e8)return;S.settings.mpPer1e8=nv}
   else{const v=parseDec(el.value.replace(/만/g,''));const nv=v&&v>0?Math.round(v*1e4):null;if(nv===S.settings.fragPrice)return;S.settings.fragPrice=nv}
   // 오늘 기록이 이미 있으면 오늘 시세도 같이 바꿈 (지난 날짜는 그날 시세 그대로)
   const t=todayStr(),tr=S.records[t];let also='';
-  if(id==='hdFp'&&tr&&isAsset(tr)&&!tr.imp){if(S.settings.fragPrice)tr.fragPrice=S.settings.fragPrice;else delete tr.fragPrice;also=' · 오늘 기록에도 적용'}
-  save();renderAll();toast(`조각 1개 ${S.settings.fragPrice?comma(S.settings.fragPrice)+'메소':'-'}로 저장했어요${also}`)}
-['hdFp'].forEach(id=>{$(id).addEventListener('change',()=>savePrice(id));$(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+  if(tr&&isAsset(tr)&&!tr.imp){const k=id==='hdFp'?'fragPrice':'mpPer1e8';if(S.settings[k])tr[k]=S.settings[k];else delete tr[k];also=' · 오늘 기록에도 적용'}
+  save();renderAll();toast((id==='hdMr'?`메소마켓 1억당 ${S.settings.mpPer1e8??'-'}P`:`조각 1개 ${S.settings.fragPrice?comma(S.settings.fragPrice)+'메소':'-'}`)+`로 저장했어요${also}`)}
+['hdMr','hdFp'].forEach(id=>{$(id).addEventListener('change',()=>savePrice(id));$(id).addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
   $(id).addEventListener('input',e=>{if(id==='hdMr')e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);else e.target.value=e.target.value.replace(/[^\d.]/g,'')})});
 
 /* ================= 본 서버 색 조합 (시안) ================= */
