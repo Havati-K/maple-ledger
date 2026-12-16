@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3dcdc">
 <title>메이플 재획 가계부</title>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <link rel="icon" href="icons/icon-48.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -38,6 +39,11 @@ body[data-sv=main] .svsw .l-main,body[data-sv=chal] .svsw .l-chal{color:#fff}
 .svsw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .svname{font-size:12.5px;font-weight:700;color:var(--accent)}
 .prices{display:flex;gap:6px}
+.drv{display:flex}
+.drv .btn:first-child{border-radius:9px 0 0 9px;position:relative}
+.drv .btn:last-child{border-radius:0 9px 9px 0;border-left:0}
+.drv .btn i{display:none;position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--accent)}
+.drv .btn.dirty i{display:block}
 .prices label{display:flex;align-items:center;gap:5px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 6px 4px 10px;font-size:12.5px;font-weight:700;color:var(--muted)}
 .prices input{width:52px;border:0;background:var(--soft);border-radius:7px;padding:4px 6px;text-align:right;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
 .prices input:focus{outline:2px solid var(--accent);background:var(--card)}
@@ -224,6 +230,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     </div>
     <span class="hint" id="backupHint"></span>
     <span class="sp"></span>
+    <div class="drv"><button class="btn" id="drUp">☁ 드라이브에 올리기<i></i></button><button class="btn" id="drDown">받기</button></div>
     <button class="btn" id="btnList">내역</button>
     <button class="btn" id="btnSettings">설정 · 백업</button>
     <button class="btn pri" id="btnToday" title="Ctrl+V로 스크린샷을 붙여넣어도 오늘 기록이 열려요">오늘 기록</button>
@@ -344,6 +351,11 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     <div class="fld"><label for="setName">캐릭터 이름 (제목 옆에 표시)</label><input type="text" id="setName" style="width:100%"></div>
     <div class="row" style="margin-top:10px"><button class="btn pri" id="setSave">설정 저장</button></div>
     <hr>
+    <h3 style="margin:0 0 6px;font-size:15px">구글 드라이브</h3>
+    <div class="hint" id="drStatus"></div>
+    <div class="note">기록은 내 드라이브의 파일 하나에 두 서버를 모두 담아요. "올리기"는 드라이브에 있는 더 최근 기록과 날짜별로 합친 뒤 덮어쓰고, "받기"는 가져오기만 해요. 로그인돼 있는 동안에는 저장할 때 자동으로 올라가요.</div>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" id="drDisconnect">드라이브 연결 끊기</button></div>
+    <hr>
     <h3 style="margin:0 0 6px;font-size:15px">가져오기</h3>
     <div class="row">
       <button class="btn" id="impMeso">meso.kr 내역 CSV 가져오기</button>
@@ -389,13 +401,26 @@ const OCFG_KEY='maple-ledger:ocr-config', TPL_KEY='maple-ledger:ocr-templates-v2
 const $=id=>document.getElementById(id);
 function loadJSON(k,def){try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'?v:def}catch(e){return def}}
 function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){toast('저장 실패: 브라우저 저장공간을 확인해주세요');return false}}
-function defState(){return {v:1,name:'',settings:{fragPrice:null,mpPer1e8:null},records:{},monthNotes:{},goals:[],lastBackup:null}}
+function defState(){return {v:1,name:'',settings:{fragPrice:null,mpPer1e8:null},records:{},monthNotes:{},goals:[],lastBackup:null,del:{},noteU:{},u:{}}}
 let S;
 function loadState(){S=Object.assign(defState(),loadJSON(KEYS[SV],{}));
   S.settings=Object.assign({fragPrice:null,mpPer1e8:null},S.settings||{});
-  S.records=S.records||{}; S.monthNotes=S.monthNotes||{}; S.goals=S.goals||[];}
+  S.records=S.records||{}; S.monthNotes=S.monthNotes||{}; S.goals=S.goals||[];
+  S.del=S.del||{}; S.noteU=S.noteU||{}; S.u=S.u||{}; SNAP=snapOf(S);}
+// 무엇이 바뀌었는지 저장할 때마다 비교해서, 바뀐 날짜·메모·목표에 "고친 시각"을 붙임 (드라이브 합치기용)
+let SNAP=null;
+const stripU=r=>{const {u,...x}=r;return JSON.stringify(x)};
+function snapOf(st){return {rec:Object.fromEntries(Object.entries(st.records).map(([d,r])=>[d,stripU(r)])),notes:Object.assign({},st.monthNotes),goals:JSON.stringify(st.goals),settings:JSON.stringify(st.settings),name:st.name}}
+function stamp(){const now=Date.now();let ch=false;
+  for(const d in S.records){if(SNAP.rec[d]!==stripU(S.records[d])){S.records[d].u=now;delete S.del[d];ch=true}}
+  for(const d in SNAP.rec)if(!S.records[d]){S.del[d]=now;ch=true}
+  for(const m of new Set([...Object.keys(S.monthNotes),...Object.keys(SNAP.notes)]))if((S.monthNotes[m]||'')!==(SNAP.notes[m]||'')){S.noteU[m]=now;ch=true}
+  if(JSON.stringify(S.goals)!==SNAP.goals){S.u.goals=now;ch=true}
+  if(JSON.stringify(S.settings)!==SNAP.settings){S.u.settings=now;ch=true}
+  if(S.name!==SNAP.name){S.u.name=now;ch=true}
+  SNAP=snapOf(S);return ch}
 loadState();
-function save(){saveJSON(KEYS[SV],S)}
+function save(){const ch=stamp();saveJSON(KEYS[SV],S);if(ch&&typeof markDirty==='function')markDirty()}
 
 /* ================= 숫자·날짜 도우미 ================= */
 function parseNum(s){
@@ -1169,10 +1194,92 @@ $('goalList').addEventListener('click',e=>{const b=e.target.closest('button');if
   else if(b.dataset.gup!=null){const i=+b.dataset.gup;[S.goals[i-1],S.goals[i]]=[S.goals[i],S.goals[i-1]];save();renderGoals()}});
 $('goalForm').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT')$('gSave').click()});
 
+/* ================= 구글 드라이브 동기화 =================
+   파일 하나(내 드라이브의 "메이플 재획 가계부.json")에 두 서버 기록을 모두 담음.
+   올릴 때: 드라이브 파일을 먼저 받아 날짜별로 더 최근에 고친 쪽을 남기고(합치기) → 그 결과로 덮어씀.
+   그래서 한 기기에 옛 기록이 남아 있어도 다른 기기의 새 기록을 지우지 않음. */
+const GOOGLE_CLIENT_ID='682186454887-r8pu15qnpf0d4pknh4pqvu2s3qrl5jr9.apps.googleusercontent.com';   // ← 구글 클라우드에서 받은 클라이언트 ID (공개돼도 되는 값)
+const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.file';
+const DRIVE_FILE_NAME='메이플 재획 가계부.json';
+const DRV_KEY='maple-ledger:drive';
+let DRV=Object.assign({fileId:null,lastSync:null,dirty:false,connected:false},loadJSON(DRV_KEY,{}));
+function saveDrv(){saveJSON(DRV_KEY,DRV);renderDrive()}
+let gTok=null,gTokExp=0,gClient=null,autoT=null,syncing=false;
+function markDirty(){if(!DRV.dirty){DRV.dirty=true;saveDrv()}
+  clearTimeout(autoT);if(gTok&&Date.now()<gTokExp-60000)autoT=setTimeout(()=>driveSync('up',true),3000)}
+function gisReady(){return !!(window.google&&google.accounts&&google.accounts.oauth2)}
+function getToken(){return new Promise((res,rej)=>{
+  if(!GOOGLE_CLIENT_ID)return rej(new Error('아직 구글 클라이언트 ID가 설정되지 않았어요'));
+  if(gTok&&Date.now()<gTokExp-60000)return res(gTok);
+  if(!gisReady())return rej(new Error('구글 로그인 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'));
+  gClient=gClient||google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,callback:()=>{}});
+  gClient.callback=r=>{if(r.error)return rej(new Error('구글 로그인이 취소됐어요'));gTok=r.access_token;gTokExp=Date.now()+(r.expires_in||3600)*1000;
+    if(!DRV.connected){DRV.connected=true;saveDrv()}res(gTok)};
+  gClient.error_callback=()=>rej(new Error('구글 로그인 창이 닫혔어요'));
+  gClient.requestAccessToken({prompt:DRV.connected?'':'consent'});
+})}
+async function gfetch(url,opt={}){const t=await getToken();const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+t},opt.headers||{})}));
+  if(r.status===401){gTok=null;throw new Error('구글 로그인이 만료됐어요. 한 번 더 눌러주세요')}
+  if(!r.ok)throw new Error('드라이브 오류 '+r.status);return r}
+async function driveFind(){
+  if(DRV.fileId){const r=await fetch(`https://www.googleapis.com/drive/v3/files/${DRV.fileId}?fields=id,trashed`,{headers:{Authorization:'Bearer '+await getToken()}});
+    if(r.ok){const j=await r.json();if(!j.trashed)return DRV.fileId}}
+  const q=encodeURIComponent("appProperties has { key='app' and value='maple-ledger' } and trashed=false");
+  const j=await (await gfetch(`https://www.googleapis.com/drive/v3/files?q=${q}&orderBy=modifiedTime desc&fields=files(id,modifiedTime)`)).json();
+  DRV.fileId=j.files&&j.files[0]?j.files[0].id:null;return DRV.fileId}
+async function driveDownload(id){return await (await gfetch(`https://www.googleapis.com/drive/v3/files/${id}?alt=media`)).json()}
+async function driveUpload(id,obj){const body=JSON.stringify(obj);
+  if(id){await gfetch(`https://www.googleapis.com/upload/drive/v3/files/${id}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body});return id}
+  const meta={name:DRIVE_FILE_NAME,mimeType:'application/json',appProperties:{app:'maple-ledger'}},B='mlb'+Date.now();
+  const mp=`--${B}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${B}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${B}--`;
+  const j=await (await gfetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body:mp})).json();return j.id}
+// 고친 시각이 같으면(예: 둘 다 기록 전) 드라이브 쪽이 비어 있을 때만 이 기기 값을 씀
+function isEmptyV(v){if(v==null||v==='')return true;if(Array.isArray(v))return !v.length;if(typeof v==='object')return Object.values(v).every(x=>x==null||x==='');return false}
+function pick(lv,lu,rv,ru){lu=lu||0;ru=ru||0;if(lu>ru)return lv;if(ru>lu)return rv;return isEmptyV(rv)&&!isEmptyV(lv)?lv:rv}
+// 두 기록 합치기: 날짜마다 더 최근에 고친 쪽(u), 지운 표시(del)가 더 최근이면 지움. 같으면 드라이브 쪽.
+function mergeState(L,R){L=Object.assign(defState(),L||{});R=Object.assign(defState(),R||{});
+  const o=Object.assign({},L,{records:{},monthNotes:{},del:{},noteU:{},u:{}});
+  const del=Object.assign({},L.del||{});for(const d in (R.del||{}))del[d]=Math.max(del[d]||0,R.del[d]);
+  for(const d of new Set([...Object.keys(L.records||{}),...Object.keys(R.records||{})])){
+    const a=L.records[d],b=R.records[d];let w=!a?b:!b?a:((a.u||0)>(b.u||0)?a:b);
+    if(w&&del[d]&&del[d]>=(w.u||0))w=null;if(w)o.records[d]=w}
+  for(const d in del)if(!o.records[d])o.del[d]=del[d];
+  const LN=L.noteU||{},RN=R.noteU||{};
+  for(const m of new Set([...Object.keys(L.monthNotes||{}),...Object.keys(R.monthNotes||{}),...Object.keys(LN),...Object.keys(RN)])){
+    const lv=(L.monthNotes||{})[m],rv=(R.monthNotes||{})[m];const v=pick(lv,LN[m],rv,RN[m]);if(v)o.monthNotes[m]=v;o.noteU[m]=Math.max(LN[m]||0,RN[m]||0)}
+  const LU=L.u||{},RU=R.u||{};
+  for(const k of ['goals','settings','name']){o[k]=pick(L[k],LU[k],R[k],RU[k]);o.u[k]=Math.max(LU[k]||0,RU[k]||0)}
+  o.lastBackup=Math.max(L.lastBackup||0,R.lastBackup||0)||null;
+  return o}
+async function driveSync(mode,quiet){
+  if(syncing)return;syncing=true;renderDrive();
+  try{
+    save();const local={main:loadJSON(KEYS.main,{}),chal:loadJSON(KEYS.chal,{})};
+    const id=await driveFind();let remote=null;
+    if(id){const f=await driveDownload(id);remote=f&&f.servers?f.servers:null}
+    if(mode==='down'&&!remote){toast('드라이브에 아직 올린 기록이 없어요');return}
+    const merged={main:mergeState(local.main,remote&&remote.main),chal:mergeState(local.chal,remote&&remote.chal)};
+    saveJSON(KEYS.main,merged.main);saveJSON(KEYS.chal,merged.chal);loadState();renderAll();
+    if(mode==='up'){DRV.fileId=await driveUpload(id,{app:'maple-ledger',v:2,savedAt:new Date().toISOString(),servers:merged});DRV.dirty=false}
+    DRV.lastSync=Date.now();saveDrv();
+    const n=Object.keys(merged.main.records).length+Object.keys(merged.chal.records).length;
+    if(!quiet||mode!=='up')toast(mode==='up'?`드라이브에 올렸어요 (기록 ${n}일)`:`드라이브에서 받았어요 (기록 ${n}일)`);
+  }catch(e){toast(e.message||'드라이브 연결에 실패했어요');console.warn(e)}
+  finally{syncing=false;renderDrive()}}
+function ago(t){if(!t)return '아직 안 함';const m=Math.round((Date.now()-t)/60000);if(m<1)return '방금';if(m<60)return m+'분 전';const h=Math.round(m/60);if(h<24)return h+'시간 전';return Math.round(h/24)+'일 전'}
+function renderDrive(){const up=$('drUp');if(!up)return;
+  up.classList.toggle('dirty',!!DRV.dirty);up.disabled=$('drDown').disabled=syncing;
+  const tip=`마지막 동기화: ${ago(DRV.lastSync)}${DRV.dirty?' · 드라이브에 안 올린 변경 있음':''}`;up.title='드라이브에 올리기 — 드라이브의 더 최근 기록과 합친 뒤 덮어써요\n'+tip;$('drDown').title='드라이브에서 받기 (올리지는 않아요)\n'+tip;
+  const st=$('drStatus');if(st)st.innerHTML=!GOOGLE_CLIENT_ID?'<span class="warn">구글 클라이언트 ID가 아직 설정되지 않았어요</span>':
+    `${DRV.connected?'연결됨':'아직 연결 안 함'} · 파일 <b>${DRIVE_FILE_NAME}</b> · 마지막 동기화 <b>${ago(DRV.lastSync)}</b>${DRV.dirty?' · <span class="warn">안 올린 변경 있음</span>':''}`}
+$('drUp').onclick=()=>driveSync('up');$('drDown').onclick=()=>driveSync('down');
+$('drDisconnect').onclick=()=>{if(gTok&&gisReady())google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;DRV=Object.assign(DRV,{connected:false,fileId:null});saveDrv();toast('드라이브 연결을 끊었어요 (드라이브 파일은 그대로예요)')};
+setInterval(renderDrive,60000);
+
 /* ================= 시작 ================= */
 function renderAll(){compute();renderCards();fillPrices();fillXfer();renderGoals();renderCal();drawGraph();if($('listCard').style.display!=='none')renderList()}
-applyServer();renderAll();
-window.__ml={get S(){return S},get C(){return C},get TPL(){return TPL},shot,segment,binarize,autoLocate,BUILTIN_TPL,set raw(v){LEARN_RAW=v}};
+applyServer();renderAll();renderDrive();
+window.__ml={mergeState,get DRV(){return DRV},get S(){return S},get C(){return C},get TPL(){return TPL},shot,segment,binarize,autoLocate,BUILTIN_TPL,set raw(v){LEARN_RAW=v}};
 })();
 </script>
 </body>
