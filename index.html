@@ -278,7 +278,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
 
   <div class="card section">
     <div class="row" style="margin-bottom:8px">
-      <div class="tabs" id="gType"><button data-v="asset" class="on">자산 추이</button><button data-v="profit">일간 수익</button><button data-v="soje">소재 횟수</button></div>
+      <div class="tabs" id="gType"><button data-v="asset" class="on">자산 추이</button><button data-v="profit">일간 수익</button></div>
       <span style="flex:1"></span>
       <div class="tabs" id="gRange"><button data-v="30" class="on">30일</button><button data-v="90">90일</button><button data-v="0">전체</button></div>
     </div>
@@ -307,7 +307,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
         <div class="fld"><label for="inMp">메이플포인트</label><input class="num" type="text" id="inMp" inputmode="numeric"><div class="dl" id="dlMp"></div></div>
         <div class="fld"><label for="inFrag">솔 에르다 조각</label><input class="num" type="text" id="inFrag" inputmode="numeric"><div class="dl" id="dlFrag"></div></div>
         <div class="preview" id="edPreview"></div>
-        <div class="fld"><label>오늘 소재 횟수</label><div class="chips" id="sojeChips"></div></div>
+        <div class="fld" hidden><label>오늘 소재 횟수</label><div class="chips" id="sojeChips"></div></div>
         <div class="fld" hidden><label for="inUsed">사용한 메소 (억) <span class="hint">강화·구매로 쓴 돈. 수익 계산 때 손실로 치지 않아요</span></label><input class="num" type="text" id="inUsed" inputmode="decimal" placeholder="예: 6.0"></div>
         <div class="fld" id="fldToMp"><label for="inToMp">메포로 전환한 메소 (억) <span class="hint">챌린저스에서 쓰려고 바꾼 메소. 손실로 치지 않아요</span></label><input class="num" type="text" id="inToMp" inputmode="decimal" placeholder="예: 30"></div>
         <div class="fld"><label for="inMemo">메모</label><textarea id="inMemo" rows="3" placeholder="사냥터, 판매한 것, 보스 등"></textarea></div>
@@ -353,7 +353,7 @@ hr{border:0;border-top:1px solid var(--line);margin:14px 0}
     <hr>
     <h3 style="margin:0 0 6px;font-size:15px">구글 드라이브</h3>
     <div class="hint" id="drStatus"></div>
-    <div class="note">기록은 내 드라이브의 파일 하나에 두 서버를 모두 담아요. "올리기"는 드라이브에 있는 더 최근 기록과 날짜별로 합친 뒤 덮어쓰고, "받기"는 가져오기만 해요. 로그인돼 있는 동안에는 저장할 때 자동으로 올라가요.</div>
+    <div class="note">기록은 내 드라이브의 파일 하나에 두 서버를 모두 담아요. "올리기"는 드라이브에 있는 더 최근 기록과 날짜별로 합친 뒤 덮어쓰고, "받기"는 가져오기만 해요. 한 번 연결하면 이 기기에 로그인이 유지돼요. 저장하면 자동으로 올라가고, 페이지를 열면 자동으로 받아와요.</div>
     <div class="row" style="margin-top:8px"><button class="btn ghost" id="drDisconnect">드라이브 연결 끊기</button></div>
     <hr>
     <h3 style="margin:0 0 6px;font-size:15px">가져오기</h3>
@@ -531,11 +531,11 @@ function renderCards(){
   const w=sumRange(ws,we);
   $('weekRange').textContent=md(ws)+'~'+md(we);
   $('weekProfit').innerHTML=`<span class="${cls(w.earned)}">${w.days?eok(w.earned,true):'-'}</span>`;
-  $('weekDetail').innerHTML=`소재 <b>${w.soje}</b>회 · 기록 <b>${w.days}</b>일`+(w.used?` · 사용 <b>${eok(w.used)}</b>`:'');
+  $('weekDetail').innerHTML=`기록 <b>${w.days}</b>일`+(w.used?` · 사용 <b>${eok(w.used)}</b>`:'');
   const ms=t.slice(0,7)+'-01', me=t.slice(0,7)+'-31';
   const m=sumRange(ms,me);
   $('monthProfit').innerHTML=`<span class="${cls(m.earned)}">${m.days?eok(m.earned,true):'-'}</span>`;
-  $('monthDetail').innerHTML=`소재 <b>${m.soje}</b>회 · 기록 <b>${m.days}</b>일`+(m.days?` · 하루 평균 <b class="${cls(m.earned)}">${eok(m.earned/m.days,true)}</b>`:'');
+  $('monthDetail').innerHTML=`기록 <b>${m.days}</b>일`+(m.days?` · 하루 평균 <b class="${cls(m.earned)}">${eok(m.earned/m.days,true)}</b>`:'');
   $('charName').textContent=S.name||'';
   const nRec=Object.keys(S.records).length;
   if(!nRec) $('backupHint').textContent='';
@@ -555,7 +555,7 @@ function renderCal(){
   for(let ws=sunOf(first);ws<=last;ws=addDays(ws,7)){
     for(let i=0;i<7;i++){
       const d=addDays(ws,i), r=S.records[d], o=C.by[d];
-      let inner=`<div class="dn">${pd(d).getUTCDate()}${r&&r.soje!=null?`<span class="pill ${sojeCls(r.soje)}">${r.soje}소재</span>`:''}</div>`;
+      let inner=`<div class="dn">${pd(d).getUTCDate()}</div>`;
       if(o){
         if(o.profit!=null) inner+=`<div class="pf ${cls(o.profit)}">${eok(o.profit,true)}</div>`;
         else inner+=`<div class="base">${C.dates[0]===d?'기준일':'기준 없음'}</div>`;
@@ -567,13 +567,13 @@ function renderCal(){
       h+=`<div class="c day${i===0?' c0':''}${d.slice(0,7)!==viewMonth?' other':''}${d===t?' today':''}" data-d="${d}" title="${esc(r&&r.memo||'')}">${inner}</div>`;
     }
     const w=sumRange(ws,addDays(ws,6));
-    h+=`<div class="gap"></div><div class="wsum${addDays(ws,7)>last?' lastw':''}">${w.days?`<span class="pf ${cls(w.earned)}">${eok(w.earned,true)}</span>`:'<span class="hint">-</span>'}${w.soje?`<span class="hint">${w.soje}소재</span>`:''}</div>`;
+    h+=`<div class="gap"></div><div class="wsum${addDays(ws,7)>last?' lastw':''}">${w.days?`<span class="pf ${cls(w.earned)}">${eok(w.earned,true)}</span>`:'<span class="hint">-</span>'}</div>`;
   }
   $('cal').innerHTML=h;
   const s=sumRange(first,last);
   $('monthSum').innerHTML=`<span>${m}월 획득 <b class="${cls(s.earned)}">${s.days?eok(s.earned,true):'-'}</b></span>`+
     (s.used?`<span>사용 <b>${eok(s.used)}</b></span>`:'')+(s.toMp?`<span>메포 전환 <b>${eok(s.toMp)}</b></span>`:'')+((s.used||s.toMp)&&s.days?`<span>순증감 <b class="${cls(s.net)}">${eok(s.net,true)}</b></span>`:'')+
-    `<span>소재 <b>${s.soje}</b>회 (${s.sojeDays}일)</span><span>기록 <b>${s.days}</b>일</span>`+
+    `<span>기록 <b>${s.days}</b>일</span>`+
     (s.days?`<span>하루 평균 <b class="${cls(s.earned)}">${eok(s.earned/s.days,true)}</b></span>`:'');
   const note=$('monthNote'); if(document.activeElement!==note) note.value=S.monthNotes[viewMonth]||'';
 }
@@ -648,24 +648,24 @@ function renderList(){
   const rows=listRows();
   if(!rows.length){$('listTable').innerHTML='<div class="empty">기록이 없어요</div>';return}
   let tot={meso:0,mp:0,frag:0,conv:0,used:0,soje:0};
-  let h='<table><tr><th class="l">날짜</th><th>소재</th><th>메소</th><th>메포</th><th>조각</th><th>환산 수익</th><th>사용</th><th class="l">메모</th></tr>';
+  let h='<table><tr><th class="l">날짜</th><th>메소</th><th>메포</th><th>조각</th><th>환산 수익</th><th>사용</th><th class="l">메모</th></tr>';
   for(const {d,r,o} of rows){
     const D=o.D||{};
     if(o.profit!=null){tot.meso+=D.meso||0;tot.mp+=D.mp||0;tot.frag+=D.frag||0;tot.conv+=o.profit;tot.used+=o.used}
     if(r.soje!=null) tot.soje+=r.soje;
-    h+=`<tr><td class="l">${d.slice(5).replace('-','/')} (${DOW[pd(d).getUTCDay()]})</td><td>${r.soje!=null?`<span class="pill ${sojeCls(r.soje)}">${r.soje}</span>`:''}</td>`+
+    h+=`<tr><td class="l">${d.slice(5).replace('-','/')} (${DOW[pd(d).getUTCDay()]})</td>`+
       `<td class="${cls(D.meso)}">${D.meso!=null&&o.profit!=null?eok(D.meso,true):''}</td><td class="${cls(D.mp)}">${D.mp&&o.profit!=null?comma(D.mp):''}</td><td class="${cls(D.frag)}">${D.frag&&o.profit!=null?comma(D.frag):''}</td>`+
       `<td class="${cls(o.profit)}"><b>${o.profit!=null?eok(o.profit,true):(isAsset(r)?'<span class="hint">기준</span>':'')}</b></td><td>${o.used?eok(o.used):''}</td><td class="memo">${esc(r.memo||'')}</td></tr>`;
   }
-  h+=`<tr class="tot"><td class="l">합계</td><td>${tot.soje}</td><td class="${cls(tot.meso)}">${eok(tot.meso,true)}</td><td>${comma(tot.mp)}</td><td>${comma(tot.frag)}</td><td class="${cls(tot.conv)}">${eok(tot.conv,true)}</td><td>${tot.used?eok(tot.used):''}</td><td></td></tr></table>`;
+  h+=`<tr class="tot"><td class="l">합계</td><td class="${cls(tot.meso)}">${eok(tot.meso,true)}</td><td>${comma(tot.mp)}</td><td>${comma(tot.frag)}</td><td class="${cls(tot.conv)}">${eok(tot.conv,true)}</td><td>${tot.used?eok(tot.used):''}</td><td></td></tr></table>`;
   $('listTable').innerHTML=h;
 }
 function download(name,text,type){const b=new Blob([text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 const csvCell=v=>{v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 $('listCsv').onclick=()=>{
   const rows=listRows().reverse();
-  const lines=[['날짜','소재','메소 변화','메포 변화','조각 변화','환산 수익(메소)','사용(메소)','메모'].join(',')];
-  for(const {d,r,o} of rows){const D=o.D||{};const ok=o.profit!=null;lines.push([d,r.soje??'',ok?D.meso:'',ok?D.mp:'',ok?D.frag:'',ok?Math.round(o.profit):'',o.used||'',r.memo||''].map(csvCell).join(','))}
+  const lines=[['날짜','메소 변화','메포 변화','조각 변화','환산 수익(메소)','사용(메소)','메모'].join(',')];
+  for(const {d,r,o} of rows){const D=o.D||{};const ok=o.profit!=null;lines.push([d,ok?D.meso:'',ok?D.mp:'',ok?D.frag:'',ok?Math.round(o.profit):'',o.used||'',r.memo||''].map(csvCell).join(','))}
   download(`재획가계부-${SVF()}-내역-${$('listMonth').value}.csv`,'﻿'+lines.join('\n'),'text/csv');
 };
 
@@ -1058,7 +1058,7 @@ $('impMesoFile').onchange=async()=>{const f=$('impMesoFile').files[0];$('impMeso
     const kind=(r[iK]||'획득').trim(),memo=(r[iN]||'').trim(),m=num(r[iM]),p=iP>=0?num(r[iP]):0,fr=iF>=0?num(r[iF]):0,cv=iC>=0&&r[iC]!==''?num(r[iC]):m;
     if(kind==='사용'){o.used+=Math.abs(cv);if(memo)o.memo.push('#사용 '+memo)}
     else if(kind==='획득'){o.gain=true;o.meso+=m;o.mp+=p;o.frag+=fr;o.conv+=cv;
-      let rest=memo;const sm=memo.match(/(\d+)\s*소재/);if(sm){o.soje=(o.soje||0)+parseInt(sm[1]);rest=memo.replace(/\s*(\d+)\s*소재\s*(·\s*)?/,'').replace(/^\s*·\s*/,'').trim()}
+      const rest=memo;
       if(rest)o.memo.push(rest)}
     else{if(memo)o.memo.push((kind?'#'+kind+' ':'')+memo)}
   }
@@ -1067,7 +1067,7 @@ $('impMesoFile').onchange=async()=>{const f=$('impMesoFile').files[0];$('impMeso
   const dates=Object.keys(by).sort();if(!dates.length){toast('가져올 기록이 없어요');return}
   impData={by,dates};
   const nS=dates.filter(d=>by[d].soje!=null).length,last=dates[dates.length-1];
-  $('impSummary').innerHTML=`<p><b>${dates.length}일</b>치 (${dates[0]} ~ ${last})를 찾았어요. 메모에서 소재 횟수를 <b>${nS}일</b> 읽어서 소재 칸으로 옮겨요.</p>`;
+  $('impSummary').innerHTML=`<p><b>${dates.length}일</b>치 (${dates[0]} ~ ${last})를 찾았어요. 메모는 그대로 옮겨요.</p>`;
   $('impAnchorNote').innerHTML=`meso.kr 내역에는 날마다 <b>얼마나 늘었는지</b>만 있고 보유량은 없어요. <b>${md(last)}에 기록한 보유량</b>(meso.kr 자산 카드의 현재 보유량)을 적어주면 그 전 날짜들의 보유량을 거꾸로 계산해서 자산 그래프를 그리고, 다음 기록부터 수익이 바로 계산돼요. 비워두면 나중에 달력에서 ${md(last)}를 눌러 적어도 돼요.`;
   ['anMeso','anMp','anFrag'].forEach(i=>$(i).value='');
   const ov=dates.filter(d=>S.records[d]).length;$('impOverlap').textContent=ov?`이미 기록이 있는 ${ov}일은 가져온 수익으로 바뀌고, 메모는 덧붙여요`:'';
@@ -1204,22 +1204,33 @@ const DRIVE_FILE_NAME='메이플 재획 가계부.json';
 const DRV_KEY='maple-ledger:drive';
 let DRV=Object.assign({fileId:null,lastSync:null,dirty:false,connected:false},loadJSON(DRV_KEY,{}));
 function saveDrv(){saveJSON(DRV_KEY,DRV);renderDrive()}
+/* 로그인 유지: 구글이 브라우저에 주는 출입증(토큰)은 1시간짜리라, 이 기기에 저장해 두고 다시 열어도 씀.
+   만료되면 다음에 버튼·저장을 누를 때 계정 선택 없이 로그인 창이 잠깐 떴다 저절로 닫히며 새로 받음. */
+const GTOK_KEY='maple-ledger:gtok';
 let gTok=null,gTokExp=0,gClient=null,autoT=null,syncing=false;
+{const t=loadJSON(GTOK_KEY,{});if(t.t&&t.exp>Date.now()+60000){gTok=t.t;gTokExp=t.exp}}
+const tokValid=()=>gTok&&Date.now()<gTokExp-60000;
 function markDirty(){if(!DRV.dirty){DRV.dirty=true;saveDrv()}
-  clearTimeout(autoT);if(gTok&&Date.now()<gTokExp-60000)autoT=setTimeout(()=>driveSync('up',true),3000)}
+  clearTimeout(autoT);
+  if(tokValid())autoT=setTimeout(()=>driveSync('up',true),3000);
+  else if(DRV.connected&&GOOGLE_CLIENT_ID&&navigator.userActivation&&navigator.userActivation.isActive)driveSync('up',true);}
 function gisReady(){return !!(window.google&&google.accounts&&google.accounts.oauth2)}
 function getToken(){return new Promise((res,rej)=>{
   if(!GOOGLE_CLIENT_ID)return rej(new Error('아직 구글 클라이언트 ID가 설정되지 않았어요'));
-  if(gTok&&Date.now()<gTokExp-60000)return res(gTok);
+  if(tokValid())return res(gTok);
   if(!gisReady())return rej(new Error('구글 로그인 도구를 불러오지 못했어요. 인터넷 연결을 확인해 주세요'));
-  gClient=gClient||google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,callback:()=>{}});
+  const hint=DRV.email||undefined;
+  if(!gClient||gClient._hint!==hint){gClient=google.accounts.oauth2.initTokenClient({client_id:GOOGLE_CLIENT_ID,scope:DRIVE_SCOPE,hint,callback:()=>{}});gClient._hint=hint}
   gClient.callback=r=>{if(r.error)return rej(new Error('구글 로그인이 취소됐어요'));gTok=r.access_token;gTokExp=Date.now()+(r.expires_in||3600)*1000;
-    if(!DRV.connected){DRV.connected=true;saveDrv()}res(gTok)};
+    saveJSON(GTOK_KEY,{t:gTok,exp:gTokExp});
+    if(!DRV.connected){DRV.connected=true;saveDrv()}
+    if(!DRV.email)fetch('https://www.googleapis.com/drive/v3/about?fields=user(emailAddress)',{headers:{Authorization:'Bearer '+gTok}}).then(x=>x.ok?x.json():null).then(j=>{if(j&&j.user&&j.user.emailAddress){DRV.email=j.user.emailAddress;saveDrv()}}).catch(()=>{});
+    res(gTok)};
   gClient.error_callback=()=>rej(new Error('구글 로그인 창이 닫혔어요'));
-  gClient.requestAccessToken({prompt:DRV.connected?'':'consent'});
+  gClient.requestAccessToken({prompt:DRV.connected?'':'consent',hint});
 })}
 async function gfetch(url,opt={}){const t=await getToken();const r=await fetch(url,Object.assign({},opt,{headers:Object.assign({Authorization:'Bearer '+t},opt.headers||{})}));
-  if(r.status===401){gTok=null;throw new Error('구글 로그인이 만료됐어요. 한 번 더 눌러주세요')}
+  if(r.status===401){gTok=null;try{localStorage.removeItem(GTOK_KEY)}catch(e){};throw new Error('구글 로그인이 만료됐어요. 한 번 더 눌러주세요')}
   if(!r.ok)throw new Error('드라이브 오류 '+r.status);return r}
 async function driveFind(){
   if(DRV.fileId){const r=await fetch(`https://www.googleapis.com/drive/v3/files/${DRV.fileId}?fields=id,trashed`,{headers:{Authorization:'Bearer '+await getToken()}});
@@ -1257,13 +1268,13 @@ async function driveSync(mode,quiet){
     save();const local={main:loadJSON(KEYS.main,{}),chal:loadJSON(KEYS.chal,{})};
     const id=await driveFind();let remote=null;
     if(id){const f=await driveDownload(id);remote=f&&f.servers?f.servers:null}
-    if(mode==='down'&&!remote){toast('드라이브에 아직 올린 기록이 없어요');return}
+    if(mode==='down'&&!remote){if(!quiet)toast('드라이브에 아직 올린 기록이 없어요');return}
     const merged={main:mergeState(local.main,remote&&remote.main),chal:mergeState(local.chal,remote&&remote.chal)};
     saveJSON(KEYS.main,merged.main);saveJSON(KEYS.chal,merged.chal);loadState();renderAll();
     if(mode==='up'){DRV.fileId=await driveUpload(id,{app:'maple-ledger',v:2,savedAt:new Date().toISOString(),servers:merged});DRV.dirty=false}
     DRV.lastSync=Date.now();saveDrv();
     const n=Object.keys(merged.main.records).length+Object.keys(merged.chal.records).length;
-    if(!quiet||mode!=='up')toast(mode==='up'?`드라이브에 올렸어요 (기록 ${n}일)`:`드라이브에서 받았어요 (기록 ${n}일)`);
+    if(!quiet)toast(mode==='up'?`드라이브에 올렸어요 (기록 ${n}일)`:`드라이브에서 받았어요 (기록 ${n}일)`);
   }catch(e){toast(e.message||'드라이브 연결에 실패했어요');console.warn(e)}
   finally{syncing=false;renderDrive()}}
 function ago(t){if(!t)return '아직 안 함';const m=Math.round((Date.now()-t)/60000);if(m<1)return '방금';if(m<60)return m+'분 전';const h=Math.round(m/60);if(h<24)return h+'시간 전';return Math.round(h/24)+'일 전'}
@@ -1271,14 +1282,15 @@ function renderDrive(){const up=$('drUp');if(!up)return;
   up.classList.toggle('dirty',!!DRV.dirty);up.disabled=$('drDown').disabled=syncing;
   const tip=`마지막 동기화: ${ago(DRV.lastSync)}${DRV.dirty?' · 드라이브에 안 올린 변경 있음':''}`;up.title='드라이브에 올리기 — 드라이브의 더 최근 기록과 합친 뒤 덮어써요\n'+tip;$('drDown').title='드라이브에서 받기 (올리지는 않아요)\n'+tip;
   const st=$('drStatus');if(st)st.innerHTML=!GOOGLE_CLIENT_ID?'<span class="warn">구글 클라이언트 ID가 아직 설정되지 않았어요</span>':
-    `${DRV.connected?'연결됨':'아직 연결 안 함'} · 파일 <b>${DRIVE_FILE_NAME}</b> · 마지막 동기화 <b>${ago(DRV.lastSync)}</b>${DRV.dirty?' · <span class="warn">안 올린 변경 있음</span>':''}`}
+    `${DRV.connected?'연결됨'+(DRV.email?' ('+esc(DRV.email)+')':''):'아직 연결 안 함'} · 파일 <b>${DRIVE_FILE_NAME}</b> · 마지막 동기화 <b>${ago(DRV.lastSync)}</b>${DRV.dirty?' · <span class="warn">안 올린 변경 있음</span>':''}`}
 $('drUp').onclick=()=>driveSync('up');$('drDown').onclick=()=>driveSync('down');
-$('drDisconnect').onclick=()=>{if(gTok&&gisReady())google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;DRV=Object.assign(DRV,{connected:false,fileId:null});saveDrv();toast('드라이브 연결을 끊었어요 (드라이브 파일은 그대로예요)')};
+$('drDisconnect').onclick=()=>{if(gTok&&gisReady())google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;try{localStorage.removeItem(GTOK_KEY)}catch(e){};DRV=Object.assign(DRV,{connected:false,fileId:null,email:null});saveDrv();toast('드라이브 연결을 끊었어요 (드라이브 파일은 그대로예요)')};
 setInterval(renderDrive,60000);
 
 /* ================= 시작 ================= */
 function renderAll(){compute();renderCards();fillPrices();fillXfer();renderGoals();renderCal();drawGraph();if($('listCard').style.display!=='none')renderList()}
 applyServer();renderAll();renderDrive();
+if(DRV.connected&&tokValid())setTimeout(()=>driveSync('down',true),500);
 window.__ml={mergeState,get DRV(){return DRV},get S(){return S},get C(){return C},get TPL(){return TPL},shot,segment,binarize,autoLocate,BUILTIN_TPL,set raw(v){LEARN_RAW=v}};
 })();
 </script>
